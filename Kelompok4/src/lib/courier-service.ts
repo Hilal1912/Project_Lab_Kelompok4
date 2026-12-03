@@ -130,3 +130,70 @@ export async function updateProfilKurir(
     .eq('id', userId);
   if (error) throw error;
 }
+
+// Ambil semua kendaraan kurir (aktif dan tidak aktif)
+export async function getAllKendaraanKurir(kurirId: string): Promise<DbKendaraan[]> {
+  const { data, error } = await supabase
+    .from('kendaraan')
+    .select('*')
+    .eq('kurir_id', kurirId)
+    .order('is_aktif', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Tambah kendaraan baru
+export async function tambahKendaraan(
+  kurirId: string,
+  payload: Pick<DbKendaraan, 'jenis' | 'merek_model' | 'warna' | 'plat_nomor'>,
+  jadikanAktif: boolean,
+): Promise<void> {
+  // Jika jadikan aktif, nonaktifkan kendaraan lain dulu
+  if (jadikanAktif) {
+    await supabase.from('kendaraan').update({ is_aktif: false }).eq('kurir_id', kurirId);
+  }
+  const { error } = await supabase.from('kendaraan').insert({
+    ...payload,
+    kurir_id: kurirId,
+    is_aktif: jadikanAktif,
+  });
+  if (error) throw error;
+}
+
+// Set kendaraan sebagai aktif (dan nonaktifkan yang lain)
+export async function setKendaraanAktif(kendaraanId: string, kurirId: string): Promise<void> {
+  await supabase.from('kendaraan').update({ is_aktif: false }).eq('kurir_id', kurirId);
+  const { error } = await supabase.from('kendaraan').update({ is_aktif: true }).eq('id', kendaraanId);
+  if (error) throw error;
+}
+
+// Hapus kendaraan
+export async function hapusKendaraan(kendaraanId: string): Promise<void> {
+  const { error } = await supabase.from('kendaraan').delete().eq('id', kendaraanId);
+  if (error) throw error;
+}
+
+// Batalkan pesanan oleh kurir
+export async function batalkanPesananKurir(
+  pesananId: string,
+  kurirId: string,
+  alasan: string,
+  catatan: string,
+): Promise<void> {
+  const { error: pesananError } = await supabase
+    .from('pesanan')
+    .update({ is_dibatalkan: true, status: 'Dibatalkan', alasan_batal: alasan, catatan_batal: catatan })
+    .eq('id', pesananId);
+  if (pesananError) throw pesananError;
+
+  const { error: batalError } = await supabase
+    .from('pembatalan_pesanan')
+    .insert({
+      pesanan_id: pesananId,
+      dibatalkan_oleh: kurirId,
+      role_pembatal: 'kurir',
+      alasan,
+      catatan_kendala: catatan,
+    });
+  if (batalError) throw batalError;
+}

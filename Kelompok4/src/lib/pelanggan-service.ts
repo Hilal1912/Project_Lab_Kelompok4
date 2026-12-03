@@ -120,18 +120,6 @@ export async function batalkanPesanan(
     .eq('id', pesananId)
     .eq('user_id', userId);
   if (pesananError) throw pesananError;
-
-  // Catat ke tabel pembatalan_pesanan
-  const { error: batalError } = await supabase
-    .from('pembatalan_pesanan')
-    .insert({
-      pesanan_id: pesananId,
-      dibatalkan_oleh: userId,
-      role_pembatal: 'pelanggan',
-      alasan,
-      catatan_kendala: '',
-    });
-  if (batalError) throw batalError;
 }
 
 // ─── ALAMAT ───────────────────────────────────────────────────────────────────

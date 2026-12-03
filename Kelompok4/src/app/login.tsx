@@ -35,12 +35,14 @@ export default function LoginScreen() {
   const { user } = useAuth();
   const { signInWithGoogle, loading: googleLoading } = useGoogleAuth();
 
-  // Navigasi otomatis setelah login Google berhasil (user diisi oleh auth-context)
+  // Navigasi setelah Google Sign-In berhasil
+  // Hanya jalan bila user ada DAN kita masih di halaman login (tidak sedang loading biasa)
   React.useEffect(() => {
-    if (!user) return;
+    if (!user || isLoading) return;
     if (user.role === 'admin') router.replace('/admin/dashboard');
     else if (user.role === 'pelanggan') router.replace('/home');
   }, [user]);
+
 
   const validateEmail = (val: string) => {
     if (!val.trim()) return 'Email wajib diisi';
@@ -98,61 +100,80 @@ export default function LoginScreen() {
 
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
+      // Cek apakah input adalah no HP (bukan email)
+      const trimmedInput = email.trim();
+      const isPhone = /^[+\d\s()-]+$/.test(trimmedInput) &&
+        trimmedInput.replace(/\D/g, '').length >= 8;
+
+      let loginEmail = trimmedInput.toLowerCase();
+
+      if (isPhone) {
+        // Cari email berdasarkan no HP di tabel users
+        const { data: userByPhone, error: phoneError } = await supabase
+          .from('users')
+          .select('email')
+          .eq('no_hp', trimmedInput)
+          .maybeSingle();
+
+        if (phoneError || !userByPhone?.email) {
+          Alert.alert('Gagal masuk', 'Nomor HP tidak terdaftar.');
+          setIsLoading(false);
+          return;
+        }
+        loginEmail = userByPhone.email;
+      }
+
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email: loginEmail,
         password,
       });
-      if (error) throw error;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : '';
-      const normalizedMessage = message.toLowerCase();
-      const emailNotConfirmed = normalizedMessage.includes('email not confirmed');
-      const invalidCredentials = normalizedMessage.includes('invalid login credentials');
-      const emailRateLimitMessage = getEmailRateLimitMessage(error);
 
-      if (!emailNotConfirmed && !invalidCredentials && !emailRateLimitMessage) {
-        console.error('Customer sign in failed:', error);
-      }
-
-      if (emailNotConfirmed) {
-        setNeedsEmailConfirmation(true);
-        setConfirmationMessage('Email belum dikonfirmasi. Buka email dari Supabase atau kirim ulang tautan konfirmasi.');
-      } else {
-        Alert.alert(
-          'Gagal masuk',
-          emailRateLimitMessage ??
-            (invalidCredentials
-              ? 'Email atau password salah. Jika baru mendaftar, pastikan email sudah dikonfirmasi terlebih dahulu.'
-              : message || 'Terjadi kesalahan saat masuk.')
-        );
-      }
-      setIsLoading(false);
-      return;
-    }
-
-    try {
-      const profile = await getCurrentCustomerProfile();
-      if (profile.role !== 'pelanggan' || !profile.is_aktif) {
-        const { error } = await supabase.auth.signOut();
-        if (error) console.error('Failed to sign out non-customer account:', error);
-        Alert.alert(
-          'Akun tidak dapat digunakan',
-          profile.is_aktif
-            ? 'Silakan masuk dengan akun pelanggan.'
-            : 'Akun ini sedang dinonaktifkan. Hubungi pengelola.'
-        );
+      if (authError) {
+        const msg = authError.message.toLowerCase();
+        if (msg.includes('email not confirmed')) {
+          setNeedsEmailConfirmation(true);
+          setConfirmationMessage('Email belum dikonfirmasi. Periksa inbox atau kirim ulang konfirmasi.');
+        } else {
+          Alert.alert('Gagal masuk', 'Email/No HP atau password salah.');
+        }
+        setIsLoading(false);
         return;
       }
 
-      router.replace('/home');
-    } catch (error) {
-      console.error('Failed to load customer profile after sign in:', error);
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) console.error('Failed to clear unlinked customer session:', signOutError);
-      Alert.alert(
-        'Gagal memuat profil',
-        error instanceof Error ? error.message : 'Terjadi kesalahan saat memuat profil.'
-      );
+      // Ambil profil dari tabel users untuk cek role
+      const { data: userProfile, error: profileError } = await supabase
+        .from('users')
+        .select('role, is_aktif, nama')
+        .eq('id', authData.user.id)
+        .maybeSingle();
+
+      if (profileError || !userProfile) {
+        await supabase.auth.signOut();
+        Alert.alert('Gagal masuk', 'Profil akun tidak ditemukan.');
+        setIsLoading(false);
+        return;
+      }
+
+      if (!userProfile.is_aktif) {
+        await supabase.auth.signOut();
+        Alert.alert('Akun Dinonaktifkan', 'Akun kamu tidak aktif. Hubungi admin.');
+        setIsLoading(false);
+        return;
+      }
+
+      // Arahkan berdasarkan role
+      if (userProfile.role === 'admin') {
+        router.replace('/admin/dashboard');
+      } else if (userProfile.role === 'pelanggan') {
+        router.replace('/home');
+      } else if (userProfile.role === 'kurir') {
+        router.replace('/pesanan-kurir');
+      } else {
+        await supabase.auth.signOut();
+        Alert.alert('Gagal masuk', 'Role akun tidak dikenali.');
+      }
+    } catch (e) {
+      Alert.alert('Error', 'Terjadi kesalahan. Coba lagi.');
     } finally {
       setIsLoading(false);
     }
@@ -185,7 +206,7 @@ export default function LoginScreen() {
                 <Feather name="mail" size={20} color={errors.email ? '#ef4444' : '#6b7280'} />
                 <TextInput
                   className="flex-1 ml-3.5 text-zinc-900 text-base font-normal"
-                  placeholder="Email"
+                  placeholder="Email / No. HP"
                   placeholderTextColor="#9ca3af"
                   value={email}
                   onChangeText={handleEmailChange}
@@ -219,12 +240,11 @@ export default function LoginScreen() {
               <TouchableOpacity
                 className={`w-full h-14 rounded-lg justify-center items-center mt-6 ${isLoading ? 'bg-gray-400' : 'bg-green-800 active:bg-green-900'}`}
                 onPress={handleLogin}
-                disabled={loading || googleLoading}
-                disabled={isLoading}
+                disabled={isLoading || googleLoading}
               >
                 {isLoading
                   ? <ActivityIndicator color="#fff" />
-                  : <Text className="text-white text-lg font-semibold">Masuk sebagai Pelanggan</Text>
+                  : <Text className="text-white text-lg font-semibold">Masuk</Text>
                 }
               </TouchableOpacity>
 
@@ -239,7 +259,7 @@ export default function LoginScreen() {
               <TouchableOpacity
                 style={s.googleBtn}
                 onPress={signInWithGoogle}
-                disabled={loading || googleLoading}
+                disabled={isLoading || googleLoading}
                 accessibilityRole="button"
                 accessibilityLabel="Masuk dengan Google"
               >
@@ -272,22 +292,6 @@ export default function LoginScreen() {
                 </View>
               )}
 
-              {__DEV__ && (
-                <TouchableOpacity
-                  className="w-full h-12 rounded-lg border border-green-800 justify-center items-center mt-4"
-                  onPress={() => router.replace('/admin/dashboard')}
-                >
-                  <Text className="text-green-800 text-base font-semibold">Demo Admin (tanpa autentikasi)</Text>
-                </TouchableOpacity>
-              )}
-
-              <TouchableOpacity
-                className="w-full h-12 rounded-lg border border-neutral-300 bg-white/70 justify-center items-center mt-3"
-                onPress={() => router.push('/login-kurir')}
-                disabled={loading || googleLoading}
-              >
-                <Text className="text-zinc-800 text-base font-semibold">Login sebagai Kurir</Text>
-              </TouchableOpacity>
             </View>
 
             <View className="w-full mt-6 flex-row justify-center items-center gap-1">

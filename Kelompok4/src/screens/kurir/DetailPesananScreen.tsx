@@ -245,6 +245,16 @@ export default function DetailPesananScreen() {
             <Text className="text-[14px] font-semibold text-white">{actionLabel}</Text>
           </TouchableOpacity>
         )}
+        {/* Tombol Perbarui Progres - hanya saat dalam perjalanan */}
+        {order.status === 'perjalanan' && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/perbarui-progres', params: { id: order.id } } as any)}
+            className="mt-2 items-center rounded-lg border border-emerald-800 py-3"
+          >
+            <Text className="text-[13px] font-semibold text-emerald-800">Perbarui Progres</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
       <CourierBottomTabs activeTab={isHistory ? 'history' : 'orders'} />

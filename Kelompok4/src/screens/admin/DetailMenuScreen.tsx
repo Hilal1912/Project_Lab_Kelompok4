@@ -45,9 +45,32 @@ export default function DetailMenuScreen() {
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Hapus', style: 'destructive', onPress: async () => {
+          // Coba hapus dulu, kalau ada foreign key constraint → nonaktifkan saja
           const { error } = await supabase.from('menu').delete().eq('id', id);
-          if (error) Alert.alert('Error', error.message);
-          else { Alert.alert('Berhasil', 'Menu berhasil dihapus'); router.back(); }
+          if (error) {
+            if (error.message.includes('foreign key')) {
+              // Menu sudah pernah dipakai di pesanan, nonaktifkan saja
+              Alert.alert(
+                'Tidak bisa dihapus',
+                'Menu ini sudah pernah dipakai di pesanan. Menu akan dinonaktifkan agar tidak muncul di daftar menu.',
+                [
+                  { text: 'Batal', style: 'cancel' },
+                  {
+                    text: 'Nonaktifkan', onPress: async () => {
+                      const { error: e } = await supabase.from('menu').update({ tersedia: false }).eq('id', id);
+                      if (e) Alert.alert('Error', e.message);
+                      else { Alert.alert('Berhasil', 'Menu dinonaktifkan.'); router.back(); }
+                    }
+                  },
+                ]
+              );
+            } else {
+              Alert.alert('Error', error.message);
+            }
+          } else {
+            Alert.alert('Berhasil', 'Menu berhasil dihapus');
+            router.back();
+          }
         }
       },
     ]);

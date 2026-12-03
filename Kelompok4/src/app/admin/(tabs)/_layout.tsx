@@ -48,6 +48,13 @@ export default function AdminTabsLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart-outline" size={size} color={typeof color === 'string' ? color : '#9E9E9E'} />,
         }}
       />
+      <Tabs.Screen
+        name="prediksi"
+        options={{
+          title: 'Prediksi',
+          tabBarIcon: ({ color, size }) => <Ionicons name="analytics-outline" size={size} color={typeof color === 'string' ? color : '#9E9E9E'} />,
+        }}
+      />
       <Tabs.Screen name="pelanggan" options={{ href: null }} />
     </Tabs>
   );

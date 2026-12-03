@@ -1,5 +1,4 @@
-// src/screens/pelanggan/Profil/ProfilScreen.tsx
-
+/* eslint-disable react-hooks/set-state-in-effect */
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -36,13 +35,18 @@ export default function ProfilScreen() {
           if (isActive) {
             const needsLogin =
               error instanceof Error && error.message === 'Silakan masuk terlebih dahulu.';
-            Alert.alert(
-              'Gagal memuat profil',
-              error instanceof Error ? error.message : 'Terjadi kesalahan saat memuat profil.',
-              needsLogin
-                ? [{ text: 'Login', onPress: () => router.replace('/login') }]
-                : [{ text: 'OK' }]
-            );
+            // Jangan tampilkan alert bila bukan pelanggan (misal admin yang tidak sengaja trigger)
+            const isWrongRole = error instanceof Error &&
+              (error.message.includes('akun pelanggan') || error.message.includes('dinonaktifkan'));
+            if (!isWrongRole) {
+              Alert.alert(
+                'Gagal memuat profil',
+                error instanceof Error ? error.message : 'Terjadi kesalahan saat memuat profil.',
+                needsLogin
+                  ? [{ text: 'Login', onPress: () => router.replace('/login') }]
+                  : [{ text: 'OK' }]
+              );
+            }
           }
         } finally {
           if (isActive) setIsLoading(false);
@@ -139,6 +143,7 @@ export default function ProfilScreen() {
             <Text className="flex-1 text-[#19231F] text-[11px]">Riwayat Pesanan</Text>
             <Ionicons name="chevron-forward" size={16} color="#A9B0AC" />
           </TouchableOpacity>
+
           {/* Pengaturan */}
           <TouchableOpacity
             className="min-h-[39px] border-b border-[#EEF0EC] flex-row items-center gap-[9px] active:opacity-70"
@@ -161,11 +166,8 @@ export default function ProfilScreen() {
             </Text>
             <Ionicons name="chevron-forward" size={16} color="#A9B0AC" />
           </TouchableOpacity>
-
         </View>
-
       </ScrollView>
-      {/* Jangan lupa tampilkan tab bar di bawah jika ini layar utama profil */}
       <CustomerTabBar />
     </SafeAreaView>
   );

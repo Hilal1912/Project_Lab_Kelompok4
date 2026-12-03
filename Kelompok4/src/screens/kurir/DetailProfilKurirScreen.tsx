@@ -72,7 +72,7 @@ export default function DetailProfilKurirScreen() {
 
           <TouchableOpacity
             accessibilityRole="link"
-            onPress={() => router.push('/informasi-kendaraan')}
+            onPress={() => router.push('/kendaraan-saya' as any)}
             className="flex-row items-center border-b border-stone-100 py-3"
           >
             <Feather name="truck" size={17} color="#176044" />

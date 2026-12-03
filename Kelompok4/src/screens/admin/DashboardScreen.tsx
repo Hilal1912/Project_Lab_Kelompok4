@@ -9,6 +9,7 @@ import { COLORS, SPACING } from '../../utils/constants';
 import { getDashboardStats, type DashboardStats } from '../../lib/admin-service';
 import { useAuth } from '../../context/auth-context';
 import { supabase } from '../../lib/supabase';
+import ForecastSection from '../../components/admin/ForecastSection';
 
 const iconColors = ['#CF742E', '#64AE79', '#DCA322'];
 
@@ -51,9 +52,6 @@ export default function DashboardScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.header}>
-        <TouchableOpacity>
-          <Ionicons name="menu-outline" size={22} color={COLORS.textPrimary} />
-        </TouchableOpacity>
         <Text style={styles.headerTitle}>Dashboard</Text>
         <TouchableOpacity
           onPress={handleLogout}
@@ -128,6 +126,9 @@ export default function DashboardScreen() {
               ))
             )}
           </View>
+
+          {/* Prediksi Permintaan Besok (Fitur AI) */}
+          <ForecastSection />
         </ScrollView>
       )}
     </ScreenWrapper>

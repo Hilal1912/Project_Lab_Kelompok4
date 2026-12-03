@@ -12,7 +12,7 @@
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
-      "package": "com.anonymous.Kelompok4"
+      "package": "com.nasbakpintar.app"
     },
     "web": {
       "bundler": "metro",
