@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, ScrollView, Modal, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useCart } from '@/context/cart-context';
 import { supabase } from '@/lib/supabase';
 import { buatPesanan, getAlamatDefault } from '@/lib/pelanggan-service';
@@ -14,6 +14,12 @@ const ONGKIR_DELIVERY = 5000;
 export default function CheckoutScreen() {
   const router = useRouter();
   const { items, subtotal, note, orderType, placeOrder } = useCart();
+  // Terima alamat yang dipilih dari AlamatTersimpanScreen via params
+  const { alamatId, alamatNama, alamatLengkap } = useLocalSearchParams<{
+    alamatId?: string;
+    alamatNama?: string;
+    alamatLengkap?: string;
+  }>();
 
   const [alamat, setAlamat] = useState<DbAlamat | null>(null);
   const [metodeBayar, setMetodeBayar] = useState<string | null>(null);
@@ -26,14 +32,23 @@ export default function CheckoutScreen() {
   const ongkir = isDelivery ? ONGKIR_DELIVERY : 0;
   const total = subtotal + ongkir;
 
-  // Ambil alamat default pelanggan
+  // Kalau ada alamat dari params (dipilih dari AlamatTersimpanScreen), pakai itu
   useEffect(() => {
+    if (alamatId && alamatNama && alamatLengkap) {
+      setAlamat({
+        id: alamatId,
+        nama_penerima: alamatNama,
+        alamat_lengkap: alamatLengkap,
+      } as DbAlamat);
+      return;
+    }
+    // Kalau tidak ada, ambil alamat default
     if (!isDelivery) return;
     supabase.auth.getUser().then(({ data: { user } }) => {
       if (!user) return;
       getAlamatDefault(user.id).then(setAlamat).catch(() => null);
     });
-  }, [isDelivery]);
+  }, [alamatId, alamatNama, alamatLengkap, isDelivery]);
 
   const handleBuatPesanan = () => {
     setIsSubmitAttempted(true);
@@ -151,7 +166,7 @@ export default function CheckoutScreen() {
             <View className="mb-4">
               <Text className="text-[#19231F] text-[15px] font-semibold mb-2">Alamat Pengiriman</Text>
               <TouchableOpacity
-                onPress={() => router.push('/alamat-tersimpan' as any)}
+                onPress={() => router.push('/alamat-tersimpan?fromCheckout=1' as any)}
                 className={`min-h-[48px] rounded-lg p-3 flex-row items-center border ${
                   isSubmitAttempted && !alamat ? 'border-[#CB4E57]' : alamat ? 'bg-[#F3F6EE] border-[#E1E4E1]' : 'bg-white/70 border-[#E1E4E1]'
                 }`}>

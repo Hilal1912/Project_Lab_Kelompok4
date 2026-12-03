@@ -99,7 +99,7 @@ export default function ProfilKurirScreen() {
         {/* Kendaraan */}
         <TouchableOpacity
           accessibilityRole="link"
-          onPress={() => router.push('/informasi-kendaraan')}
+          onPress={() => router.push('/kendaraan-saya' as any)}
           className="mb-3 flex-row items-center rounded-xl border border-stone-200 bg-white/80 p-4"
         >
           <Feather name="truck" size={17} color="#176044" />

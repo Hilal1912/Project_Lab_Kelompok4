@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert, StyleSheet, ActivityIndicator, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import { supabase } from '../../lib/supabase';
 import { COLORS, SPACING } from '../../utils/constants';
@@ -15,6 +16,71 @@ export default function TambahMenuScreen() {
   const [harga, setHarga] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
   const [gambar, setGambar] = useState('');
+  const [uploadingGambar, setUploadingGambar] = useState(false);
+
+  // Cek apakah berjalan di Expo Go (modul native tidak tersedia)
+  const isExpoGo =
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (Constants as any).appOwnership === 'expo';
+
+  const handlePilihFoto = async () => {
+    if (isExpoGo) {
+      Alert.alert(
+        'Gunakan APK',
+        'Upload foto dari galeri hanya tersedia di APK development/standalone. Di Expo Go, gunakan input URL di bawah.',
+        [{ text: 'OK' }]
+      );
+      return;
+    }
+
+    setUploadingGambar(true);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const ImagePicker = require('expo-image-picker');
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Izin diperlukan', 'Izinkan akses galeri foto untuk mengunggah gambar menu.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.7,
+        base64: true,
+      });
+
+      if (result.canceled || !result.assets[0]) return;
+
+      const asset = result.assets[0];
+      if (!asset.base64) { Alert.alert('Error', 'Gagal membaca file gambar.'); return; }
+
+      // Upload ke Supabase Storage
+      const fileName = `menu_${Date.now()}.jpg`;
+      const binary = atob(asset.base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+      const { data, error } = await supabase.storage
+        .from('menu-images')
+        .upload(fileName, bytes, { contentType: 'image/jpeg', upsert: true });
+
+      if (error) {
+        // Fallback: pakai URI lokal
+        setGambar(asset.uri);
+        return;
+      }
+
+      const { data: urlData } = supabase.storage.from('menu-images').getPublicUrl(data.path);
+      setGambar(urlData.publicUrl);
+    } catch {
+      Alert.alert('Error', 'Gagal memilih foto.');
+    } finally {
+      setUploadingGambar(false);
+    }
+  };
   const [kategori, setKategori] = useState<'Produk' | 'Minuman' | 'Tambahan'>('Produk');
   const [tersedia, setTersedia] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -90,8 +156,41 @@ export default function TambahMenuScreen() {
         />
         {!!errors.harga && <Text style={styles.errText}>{errors.harga}</Text>}
 
-        {/* URL Gambar */}
-        <Text style={[styles.label, { marginTop: 12 }]}>URL Gambar (opsional)</Text>
+        {/* Foto Menu */}
+        <Text style={[styles.label, { marginTop: 12 }]}>Foto Menu</Text>
+
+        {/* Preview foto bila sudah dipilih */}
+        {gambar ? (
+          <View style={{ gap: 8, marginBottom: 8 }}>
+            <Image source={{ uri: gambar }} style={styles.previewImg} resizeMode="cover" />
+            <TouchableOpacity onPress={() => setGambar('')} style={styles.hapusFotoBtn}>
+              <Ionicons name="trash-outline" size={16} color="#ef4444" />
+              <Text style={styles.hapusFotoText}>Hapus foto</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        {/* Tombol upload dari galeri */}
+        <TouchableOpacity
+          style={styles.uploadBtn}
+          onPress={handlePilihFoto}
+          disabled={uploadingGambar}
+          activeOpacity={0.8}
+        >
+          {uploadingGambar ? (
+            <ActivityIndicator color={COLORS.primary} />
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Ionicons name="camera-outline" size={20} color={COLORS.primary} />
+              <Text style={styles.uploadText}>
+                {isExpoGo ? 'Upload foto (hanya di APK)' : gambar ? 'Ganti foto dari galeri' : 'Pilih foto dari galeri'}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {/* Input URL sebagai alternatif */}
+        <Text style={styles.orText}>atau tempel URL gambar</Text>
         <TextInput
           style={styles.input}
           placeholder="https://..."
@@ -170,4 +269,13 @@ const styles = StyleSheet.create({
   kategoriBtnTextActive: { color: COLORS.primary, fontWeight: '700' },
   btnSimpan: { backgroundColor: COLORS.primary, borderRadius: 12, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   btnSimpanText: { color: COLORS.white, fontWeight: '700', fontSize: 16 },
+  previewImg: { width: '100%', height: 160, borderRadius: 10 },
+  hapusFotoBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
+  hapusFotoText: { fontSize: 13, color: '#ef4444', fontWeight: '500' },
+  uploadBtn: {
+    borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 10,
+    paddingVertical: 12, alignItems: 'center', backgroundColor: '#F0F7ED',
+  },
+  uploadText: { fontSize: 14, fontWeight: '600', color: COLORS.primary },
+  orText: { fontSize: 12, color: '#9E9E9E', textAlign: 'center', marginVertical: 8 },
 });
