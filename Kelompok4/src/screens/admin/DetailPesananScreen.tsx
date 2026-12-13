@@ -35,14 +35,15 @@ export default function DetailPesananScreen() {
   const fetchDetail = async () => {
     setLoading(true);
     try {
-      const [{ data: p, error: pe }, { data: i, error: ie }] = await Promise.all([
-        supabase.from('pesanan').select('*').eq('id', id).single(),
-        supabase.from('pesanan_items').select('*').eq('pesanan_id', id),
-      ]);
-      if (pe) { Alert.alert('Error', pe.message); return; }
-      if (ie) { Alert.alert('Error', ie.message); return; }
-      setPesanan(p);
-      setItems(i ?? []);
+      const { data, error } = await supabase
+        .from('pesanan')
+        .select('*, pesanan_items(*)')
+        .eq('id', id)
+        .maybeSingle();
+      if (error) { Alert.alert('Error', error.message); return; }
+      if (!data) { Alert.alert('Error', 'Pesanan tidak ditemukan.'); return; }
+      setPesanan(data);
+      setItems((data as any).pesanan_items ?? []);
     } catch (e: any) {
       Alert.alert('Error', e.message ?? 'Gagal memuat detail pesanan.');
     } finally {

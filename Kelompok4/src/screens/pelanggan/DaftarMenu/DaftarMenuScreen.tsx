@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomerTabBar from '@/components/CustomerTabBar';
 import { useCart } from '@/context/cart-context';
 import { getMenuTersedia } from '@/lib/pelanggan-service';
+import { normalisasiKategori, toCartCategory } from '@/utils/kategori';
 import type { DbMenu } from '@/lib/supabase-types';
 
 type Category = 'Semua' | 'Nasi Bakar' | 'Minuman' | 'Tambahan';
@@ -29,7 +30,7 @@ export default function DaftarMenuScreen() {
 
   const filtered = useMemo(() =>
     menu.filter((item) =>
-      (category === 'Semua' || item.kategori === category) &&
+      (category === 'Semua' || normalisasiKategori(item.kategori) === category) &&
       item.nama.toLowerCase().includes(query.trim().toLowerCase()),
     ),
   [menu, category, query]);
@@ -122,7 +123,7 @@ export default function DaftarMenuScreen() {
                       id: item.id,
                       name: item.nama,
                       price: item.harga,
-                      category: item.kategori === 'Minuman' ? 'Minuman' : 'Nasi Bakar',
+                      category: toCartCategory(item.kategori),
                       image: { uri: item.gambar ?? '' },
                     })}>
                     <Feather name="plus" size={20} color="white" />

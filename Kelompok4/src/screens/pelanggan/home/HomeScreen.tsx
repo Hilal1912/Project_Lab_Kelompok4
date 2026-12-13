@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomerTabBar from '@/components/CustomerTabBar';
 import { useCart } from '@/context/cart-context';
 import { getMenuTersedia } from '@/lib/pelanggan-service';
+import { toCartCategory } from '@/utils/kategori';
 import type { DbMenu } from '@/lib/supabase-types';
 import { useAuth } from '@/context/auth-context';
 
@@ -148,7 +149,7 @@ export default function HomeScreen() {
                     id: item.id,
                     name: item.nama,
                     price: item.harga,
-                    category: item.kategori === 'Minuman' ? 'Minuman' : 'Nasi Bakar',
+                    category: toCartCategory(item.kategori),
                     image: { uri: item.gambar ?? '' },
                   })}>
                   <Text className="font-semibold text-white">Tambah</Text>

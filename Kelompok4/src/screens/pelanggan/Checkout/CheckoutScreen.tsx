@@ -6,7 +6,7 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useCart } from '@/context/cart-context';
 import { supabase } from '@/lib/supabase';
-import { buatPesanan, getAlamatDefault } from '@/lib/pelanggan-service';
+import { buatPesanan, getAlamatById, getAlamatDefault } from '@/lib/pelanggan-service';
 import type { DbAlamat } from '@/lib/supabase-types';
 
 const ONGKIR_DELIVERY = 5000;
@@ -14,12 +14,8 @@ const ONGKIR_DELIVERY = 5000;
 export default function CheckoutScreen() {
   const router = useRouter();
   const { items, subtotal, note, orderType, placeOrder } = useCart();
-  // Terima alamat yang dipilih dari AlamatTersimpanScreen via params
-  const { alamatId, alamatNama, alamatLengkap } = useLocalSearchParams<{
-    alamatId?: string;
-    alamatNama?: string;
-    alamatLengkap?: string;
-  }>();
+  // Alamat yang dipilih dari AlamatTersimpanScreen dikirim sebagai param alamatId.
+  const { alamatId } = useLocalSearchParams<{ alamatId?: string }>();
 
   const [alamat, setAlamat] = useState<DbAlamat | null>(null);
   const [metodeBayar, setMetodeBayar] = useState<string | null>(null);
@@ -32,23 +28,35 @@ export default function CheckoutScreen() {
   const ongkir = isDelivery ? ONGKIR_DELIVERY : 0;
   const total = subtotal + ongkir;
 
-  // Kalau ada alamat dari params (dipilih dari AlamatTersimpanScreen), pakai itu
+  // Kalau ada alamatId dari params (dipilih dari AlamatTersimpanScreen), pakai itu.
+  // Kalau tidak ada dan jenis order Delivery, ambil alamat utama / terbaru.
   useEffect(() => {
-    if (alamatId && alamatNama && alamatLengkap) {
-      setAlamat({
-        id: alamatId,
-        nama_penerima: alamatNama,
-        alamat_lengkap: alamatLengkap,
-      } as DbAlamat);
-      return;
-    }
-    // Kalau tidak ada, ambil alamat default
-    if (!isDelivery) return;
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (!user) return;
-      getAlamatDefault(user.id).then(setAlamat).catch(() => null);
-    });
-  }, [alamatId, alamatNama, alamatLengkap, isDelivery]);
+    let active = true;
+
+    const loadAlamat = async () => {
+      if (alamatId) {
+        try {
+          const dipilih = await getAlamatById(alamatId);
+          if (active && dipilih) setAlamat(dipilih);
+        } catch {
+          if (active) setAlamat(null);
+        }
+        return;
+      }
+      if (!isDelivery) return;
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const defaultAlamat = await getAlamatDefault(user.id);
+        if (active) setAlamat(defaultAlamat);
+      } catch {
+        if (active) setAlamat(null);
+      }
+    };
+
+    void loadAlamat();
+    return () => { active = false; };
+  }, [alamatId, isDelivery]);
 
   const handleBuatPesanan = () => {
     setIsSubmitAttempted(true);
@@ -65,7 +73,7 @@ export default function CheckoutScreen() {
       if (!user) throw new Error('Sesi tidak ditemukan.');
 
       const alamatTeks = alamat
-        ? `${alamat.nama_penerima} · ${alamat.alamat_lengkap}, ${alamat.kecamatan}, ${alamat.kota}`
+        ? `${alamat.nama_penerima} (${alamat.no_hp}) · ${alamat.alamat_lengkap}, ${alamat.kecamatan_kota}`
         : null;
 
       await buatPesanan({
@@ -166,7 +174,7 @@ export default function CheckoutScreen() {
             <View className="mb-4">
               <Text className="text-[#19231F] text-[15px] font-semibold mb-2">Alamat Pengiriman</Text>
               <TouchableOpacity
-                onPress={() => router.push('/alamat-tersimpan?fromCheckout=1' as any)}
+                onPress={() => router.push({ pathname: '/alamat-tersimpan', params: { fromCheckout: '1' } })}
                 className={`min-h-[48px] rounded-lg p-3 flex-row items-center border ${
                   isSubmitAttempted && !alamat ? 'border-[#CB4E57]' : alamat ? 'bg-[#F3F6EE] border-[#E1E4E1]' : 'bg-white/70 border-[#E1E4E1]'
                 }`}>
@@ -175,9 +183,15 @@ export default function CheckoutScreen() {
                   {alamat ? (
                     <>
                       <Text className="text-[#19231F] text-[14px] font-semibold">{alamat.nama_penerima}</Text>
+                      <Text className="text-[#79828A] text-[13px] mt-0.5">{alamat.no_hp}</Text>
                       <Text className="text-[#79828A] text-[13px] leading-5 mt-1">
-                        {alamat.alamat_lengkap}, {alamat.kecamatan}, {alamat.kota}
+                        {alamat.alamat_lengkap}, {alamat.kecamatan_kota}
                       </Text>
+                      {!!alamat.patokan && (
+                        <Text className="text-[#79828A] text-[12px] leading-5 mt-1">
+                          Patokan: {alamat.patokan}
+                        </Text>
+                      )}
                     </>
                   ) : (
                     <Text className="text-[#79828A] text-[14px]">Pilih alamat pengiriman</Text>

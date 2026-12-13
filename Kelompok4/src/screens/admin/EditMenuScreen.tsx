@@ -61,7 +61,7 @@ export default function EditMenuScreen() {
         <TouchableOpacity onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={22} color="#19231F" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isNama ? 'Edit Nama Produk' : 'Edit Harga Produk'}</Text>
+        <Text style={styles.headerTitle}>{isNama ? 'Edit Nama Menu' : 'Edit Harga Menu'}</Text>
         <View style={{ width: 22 }} />
       </View>
 
@@ -85,7 +85,7 @@ export default function EditMenuScreen() {
 
       {/* Form */}
       <View style={styles.formWrap}>
-        <Text style={styles.label}>{isNama ? 'Nama Produk' : 'Harga Produk'}</Text>
+        <Text style={styles.label}>{isNama ? 'Nama Menu' : 'Harga Menu'}</Text>
         <View style={styles.inputWrap}>
           <TextInput
             style={styles.input}

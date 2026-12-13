@@ -59,11 +59,13 @@ export default function KelolaMenuScreen() {
         <Text style={styles.menuNama}>{item.nama}</Text>
         <Text style={styles.menuHarga}>{formatRupiah(item.harga)}</Text>
         <View style={styles.badgeRow}>
-          {item.kategori === 'Produk' && (
-            <View style={styles.badge}><Text style={styles.badgeText}>Produk</Text></View>
-          )}
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>{item.tersedia ? 'Tersedia' : 'Habis'}</Text>
+            <Text style={styles.badgeText}>{item.kategori || 'Nasi Bakar'}</Text>
+          </View>
+          <View style={[styles.badge, item.tersedia ? styles.badgeOn : styles.badgeOff]}>
+            <Text style={[styles.badgeText, item.tersedia ? styles.badgeOnText : styles.badgeOffText]}>
+              {item.tersedia ? 'Tersedia' : 'Habis'}
+            </Text>
           </View>
         </View>
       </View>
@@ -140,5 +142,9 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: 'row', justifyContent: 'space-between' },
   badge: { paddingHorizontal: 8, paddingVertical: 3, backgroundColor: '#DFF1DE', borderRadius: 10 },
   badgeText: { color: '#155A3D', fontSize: 11, fontWeight: '500' },
+  badgeOn: { backgroundColor: '#DFF1DE' },
+  badgeOnText: { color: '#155A3D' },
+  badgeOff: { backgroundColor: '#FEE2E2' },
+  badgeOffText: { color: '#991B1B' },
   separator: { height: 1, backgroundColor: '#E1E4E1', marginHorizontal: SPACING.lg },
 });

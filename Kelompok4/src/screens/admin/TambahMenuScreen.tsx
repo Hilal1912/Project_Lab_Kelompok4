@@ -6,6 +6,7 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import { supabase } from '../../lib/supabase';
 import { COLORS, SPACING } from '../../utils/constants';
+import { MENU_KATEGORI, normalisasiKategori, type MenuKategori } from '../../utils/kategori';
 
 export default function TambahMenuScreen() {
   const router = useRouter();
@@ -81,10 +82,42 @@ export default function TambahMenuScreen() {
       setUploadingGambar(false);
     }
   };
-  const [kategori, setKategori] = useState<'Produk' | 'Minuman' | 'Tambahan'>('Produk');
+  const [kategori, setKategori] = useState<MenuKategori>('Nasi Bakar');
   const [tersedia, setTersedia] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Saat mode edit (ada param id), muat data menu yang ada supaya form terisi.
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+
+    const loadMenu = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('menu')
+          .select('*')
+          .eq('id', id)
+          .maybeSingle();
+        if (!active) return;
+        if (error || !data) {
+          Alert.alert('Error', error?.message ?? 'Menu tidak ditemukan.');
+          return;
+        }
+        setNama(data.nama ?? '');
+        setHarga(String(data.harga ?? ''));
+        setDeskripsi(data.deskripsi ?? '');
+        setGambar(data.gambar ?? '');
+        setKategori(normalisasiKategori(data.kategori));
+        setTersedia(data.tersedia !== false);
+      } catch (e) {
+        if (active && e instanceof Error) Alert.alert('Error', e.message);
+      }
+    };
+
+    void loadMenu();
+    return () => { active = false; };
+  }, [id]);
 
   const validate = () => {
     const e: Record<string, string> = {};
@@ -213,9 +246,9 @@ export default function TambahMenuScreen() {
         />
 
         {/* Kategori */}
-        <Text style={[styles.label, { marginTop: 12 }]}>Kategori</Text>
+        <Text style={[styles.label, { marginTop: 12 }]}>Kategori Menu</Text>
         <View style={styles.kategoriRow}>
-          {(['Produk', 'Minuman', 'Tambahan'] as const).map((k) => (
+          {MENU_KATEGORI.map((k) => (
             <TouchableOpacity
               key={k}
               style={[styles.kategoriBtn, kategori === k && styles.kategoriBtnActive]}
