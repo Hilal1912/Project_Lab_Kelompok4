@@ -28,7 +28,10 @@ export default function OrdersScreen() {
       const load = async () => {
         setLoading(true);
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user || !active) return;
+        if (!user) {
+          if (active) setLoading(false);
+          return;
+        }
         const data = await getPesananPelanggan(user.id);
         if (active) {
           setPesanan(data);

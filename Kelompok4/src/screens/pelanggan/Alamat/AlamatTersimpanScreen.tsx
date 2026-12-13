@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { getCurrentCustomerProfile } from '@/lib/customer-profile';
 import { supabase } from '@/lib/supabase';
 
@@ -28,6 +28,8 @@ interface CustomerAddress {
 
 export default function AlamatTersimpanScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ fromCheckout?: string }>();
+  const fromCheckout = params.fromCheckout === '1';
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<CustomerAddress | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -68,6 +70,17 @@ export default function AlamatTersimpanScreen() {
       };
     }, [])
   );
+
+  const pilihAlamat = (address: CustomerAddress) => {
+    if (!fromCheckout) return;
+    const target = { pathname: '/checkout' as const, params: { alamatId: address.id } };
+    try {
+      // Kembali ke layar checkout yang sudah ada di stack, sambil mengirim alamat terpilih.
+      router.dismissTo(target);
+    } catch {
+      router.replace(target);
+    }
+  };
 
   const handleSetPrimary = async (address: CustomerAddress) => {
     try {
@@ -141,7 +154,9 @@ export default function AlamatTersimpanScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text className="text-[#79828A] text-[13px] leading-5 mb-5">
-          Pilih alamat tersimpan saat memesan agar tidak perlu mengetik ulang alamat pengiriman.
+          {fromCheckout
+            ? 'Ketuk salah satu alamat untuk menggunakannya sebagai alamat pengiriman.'
+            : 'Pilih alamat tersimpan saat memesan agar tidak perlu mengetik ulang alamat pengiriman.'}
         </Text>
 
         {isLoading ? (
@@ -158,8 +173,11 @@ export default function AlamatTersimpanScreen() {
         ) : (
           <View className="flex-col gap-4">
             {addresses.map((address) => (
-              <View
+              <TouchableOpacity
                 key={address.id}
+                activeOpacity={fromCheckout ? 0.7 : 1}
+                disabled={!fromCheckout}
+                onPress={() => pilihAlamat(address)}
                 className="p-4 bg-white/60 rounded-xl border border-[#E1E4E1] flex-col gap-3.5"
               >
                 <View className="flex-row justify-between items-center">
@@ -191,6 +209,11 @@ export default function AlamatTersimpanScreen() {
 
                 <View className="h-[1px] bg-[#E1E4E1]" />
                 <View className="flex-row items-center gap-5">
+                  {fromCheckout && (
+                    <TouchableOpacity onPress={() => pilihAlamat(address)}>
+                      <Text className="text-[#155A3D] text-[13px] font-semibold">Gunakan Alamat Ini</Text>
+                    </TouchableOpacity>
+                  )}
                   <TouchableOpacity
                     onPress={() =>
                       router.push({ pathname: '/edit-alamat', params: { id: address.id } })
@@ -211,7 +234,7 @@ export default function AlamatTersimpanScreen() {
                     </View>
                   )}
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}

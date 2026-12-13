@@ -32,32 +32,20 @@ const LoginKurir = () => {
 
     setLoading(true);
     try {
-      // Cari email berdasarkan no_hp dan role kurir di tabel users
-      const { data: userProfile, error: lookupError } = await supabase
-        .from('users')
-        .select('email, role, is_aktif')
-        .eq('no_hp', phone.trim())
-        .eq('role', 'kurir')
-        .maybeSingle();
+      // Cari email berdasarkan no_hp via RPC (tabel users tidak bisa dibaca anon setelah migrasi keamanan)
+      const { data: emailResult, error: lookupError } = await supabase.rpc(
+        'get_email_by_kurir_no_hp',
+        { no_hp_input: phone.trim() },
+      );
 
-      if (lookupError || !userProfile) {
+      if (lookupError || !emailResult) {
         Alert.alert('Login Gagal', 'Nomor HP tidak terdaftar sebagai kurir.');
-        return;
-      }
-
-      if (!userProfile.is_aktif) {
-        Alert.alert('Akun Dinonaktifkan', 'Akun kurir kamu tidak aktif. Hubungi admin.');
-        return;
-      }
-
-      if (!userProfile.email) {
-        Alert.alert('Login Gagal', 'Akun kurir tidak memiliki email terdaftar.');
         return;
       }
 
       // Login via Supabase Auth menggunakan email yang ditemukan
       const { error: authError } = await supabase.auth.signInWithPassword({
-        email: userProfile.email,
+        email: String(emailResult),
         password,
       });
 

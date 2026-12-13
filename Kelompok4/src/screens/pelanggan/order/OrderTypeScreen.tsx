@@ -8,9 +8,10 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
+import { useCart, type OrderType as CartOrderType } from '@/context/cart-context';
 
-type OrderType = 'dine_in' | 'takeaway' | 'delivery';
+type OrderType = CartOrderType;
 
 const orderOptions: {
   value: OrderType;
@@ -19,45 +20,39 @@ const orderOptions: {
   icon: keyof typeof Ionicons.glyphMap;
 }[] = [
   {
-    value: 'dine_in',
+    value: 'Dine-in',
     title: 'Dine-in',
     description: 'Makan di tempat',
     icon: 'restaurant-outline',
   },
   {
-    value: 'takeaway',
+    value: 'Take Away',
     title: 'Take Away',
     description: 'Ambil di outlet',
     icon: 'bag-handle-outline',
   },
   {
-    value: 'delivery',
+    value: 'Delivery',
     title: 'Delivery',
     description: 'Diantar ke alamat Anda',
     icon: 'bicycle-outline',
   },
 ];
 
-function getParam(value: string | string[] | undefined, fallback = '') {
-  return Array.isArray(value) ? value[0] ?? fallback : value ?? fallback;
-}
-
 export default function OrderTypeScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams();
-  const [orderType, setOrderType] = useState<OrderType>('dine_in');
+  const { orderType: savedOrderType, setOrderType } = useCart();
+  const [orderType, setLocalOrderType] = useState<OrderType>(savedOrderType ?? 'Dine-in');
+
+  const pilihOrderType = (value: OrderType) => {
+    setLocalOrderType(value);
+    setOrderType(value);
+  };
 
   const continueToCheckout = () => {
-    router.push({
-      pathname: '/checkout',
-      params: {
-        total: getParam(params.total, '20000'),
-        note: getParam(params.note),
-        nasiQuantity: getParam(params.nasiQuantity, '1'),
-        esTehQuantity: getParam(params.esTehQuantity, '1'),
-        orderType,
-      },
-    });
+    // Pastikan context ikut terisi walau user langsung menekan lanjut.
+    setOrderType(orderType);
+    router.push({ pathname: '/checkout' });
   };
 
   return (
@@ -86,7 +81,7 @@ export default function OrderTypeScreen() {
               <TouchableOpacity
                 key={option.value}
                 activeOpacity={0.8}
-                onPress={() => setOrderType(option.value)}
+                onPress={() => pilihOrderType(option.value)}
                 style={[styles.option, selected && styles.selectedOption]}
                 accessibilityRole="radio"
                 accessibilityState={{ selected }}

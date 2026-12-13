@@ -5,7 +5,6 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { getEmailRateLimitMessage, resendSignupConfirmation } from '@/lib/customer-auth';
-import { getCurrentCustomerProfile } from '@/lib/customer-profile';
 import { supabase } from '@/lib/supabase';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useAuth } from '@/context/auth-context';
@@ -44,11 +43,25 @@ export default function LoginScreen() {
   }, [user]);
 
 
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  const isPhoneInput = (val: string) => {
+    const digits = val.replace(/\D/g, '');
+    return /^[+\d\s()-]+$/.test(val.trim()) && digits.length >= 8 && digits.length <= 15;
+  };
+
+  // Kolom ini menerima email ATAU nomor HP (pencarian email by no_hp dilakukan di handleLogin).
+  const validateIdentity = (val: string) => {
+    if (!val.trim()) return 'Email atau No. HP wajib diisi';
+    if (EMAIL_RE.test(val.trim())) return '';
+    if (isPhoneInput(val)) return '';
+    return 'Masukkan email atau nomor HP yang valid';
+  };
+
+  // Khusus kirim ulang konfirmasi: harus email.
   const validateEmail = (val: string) => {
     if (!val.trim()) return 'Email wajib diisi';
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())
-      ? ''
-      : 'Masukkan alamat email yang valid';
+    return EMAIL_RE.test(val.trim()) ? '' : 'Masukkan alamat email yang valid';
   };
 
   const validatePassword = (val: string) => {
@@ -60,7 +73,7 @@ export default function LoginScreen() {
     setEmail(val);
     setNeedsEmailConfirmation(false);
     setConfirmationMessage('');
-    setErrors((e) => ({ ...e, email: validateEmail(val) }));
+    setErrors((e) => ({ ...e, email: validateIdentity(val) }));
   };
 
   const handlePasswordChange = (val: string) => {
@@ -68,7 +81,7 @@ export default function LoginScreen() {
     setErrors((e) => ({ ...e, password: validatePassword(val) }));
   };
 
-  const isValid = () => !validateEmail(email) && !validatePassword(password);
+  const isValid = () => !validateIdentity(email) && !validatePassword(password);
 
   const handleResendConfirmation = async () => {
     const emailError = validateEmail(email);
@@ -95,7 +108,7 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
-    setErrors({ email: validateEmail(email), password: validatePassword(password) });
+    setErrors({ email: validateIdentity(email), password: validatePassword(password) });
     if (!isValid() || isLoading) return;
 
     setIsLoading(true);
@@ -108,19 +121,19 @@ export default function LoginScreen() {
       let loginEmail = trimmedInput.toLowerCase();
 
       if (isPhone) {
-        // Cari email berdasarkan no HP di tabel users
-        const { data: userByPhone, error: phoneError } = await supabase
-          .from('users')
-          .select('email')
-          .eq('no_hp', trimmedInput)
-          .maybeSingle();
+        // Cari email berdasarkan no HP via RPC security definer
+        // (tabel users tidak bisa dibaca anon sejak migrasi keamanan).
+        const { data: emailByPhone, error: phoneError } = await supabase.rpc(
+          'get_email_by_no_hp',
+          { no_hp_input: trimmedInput },
+        );
 
-        if (phoneError || !userByPhone?.email) {
+        if (phoneError || !emailByPhone) {
           Alert.alert('Gagal masuk', 'Nomor HP tidak terdaftar.');
           setIsLoading(false);
           return;
         }
-        loginEmail = userByPhone.email;
+        loginEmail = String(emailByPhone).toLowerCase();
       }
 
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
@@ -172,7 +185,7 @@ export default function LoginScreen() {
         await supabase.auth.signOut();
         Alert.alert('Gagal masuk', 'Role akun tidak dikenali.');
       }
-    } catch (e) {
+    } catch {
       Alert.alert('Error', 'Terjadi kesalahan. Coba lagi.');
     } finally {
       setIsLoading(false);
@@ -210,8 +223,9 @@ export default function LoginScreen() {
                   placeholderTextColor="#9ca3af"
                   value={email}
                   onChangeText={handleEmailChange}
-                  keyboardType="email-address"
+                  keyboardType="default"
                   autoCapitalize="none"
+                  autoCorrect={false}
                 />
               </View>
               {!!errors.email && <Text style={s.errText}>{errors.email}</Text>}

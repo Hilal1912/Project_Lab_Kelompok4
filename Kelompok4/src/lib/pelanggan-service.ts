@@ -38,7 +38,10 @@ export async function getPesananPelanggan(userId: string): Promise<PesananPelang
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as PesananPelanggan[];
+  return (data ?? []).map((row) => ({
+    ...(row as DbPesanan),
+    pesanan_items: ((row as PesananPelanggan).pesanan_items ?? []),
+  }));
 }
 
 export async function getDetailPesananPelanggan(id: string): Promise<PesananPelanggan | null> {
@@ -48,7 +51,11 @@ export async function getDetailPesananPelanggan(id: string): Promise<PesananPela
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
-  return data as PesananPelanggan | null;
+  if (!data) return null;
+  return {
+    ...(data as DbPesanan),
+    pesanan_items: (data as PesananPelanggan).pesanan_items ?? [],
+  };
 }
 
 export interface BuatPesananPayload {
@@ -129,19 +136,41 @@ export async function getAlamatPelanggan(userId: string): Promise<DbAlamat[]> {
     .from('alamat')
     .select('*')
     .eq('user_id', userId)
-    .order('is_default', { ascending: false })
-    .order('created_at');
+    .order('is_utama', { ascending: false })
+    .order('created_at', { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
 
-export async function getAlamatDefault(userId: string): Promise<DbAlamat | null> {
+export async function getAlamatById(id: string): Promise<DbAlamat | null> {
   const { data, error } = await supabase
     .from('alamat')
     .select('*')
-    .eq('user_id', userId)
-    .eq('is_default', true)
+    .eq('id', id)
     .maybeSingle();
   if (error) throw error;
   return data;
+}
+
+export async function getAlamatDefault(userId: string): Promise<DbAlamat | null> {
+  // Kolom penanda alamat utama di skema sekarang adalah `is_utama`.
+  const { data: utama, error: errUtama } = await supabase
+    .from('alamat')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('is_utama', true)
+    .maybeSingle();
+  if (errUtama) throw errUtama;
+  if (utama) return utama;
+
+  // Belum ada alamat utama: pakai alamat terbaru sebagai default checkout.
+  const { data: terbaru, error: errTerbaru } = await supabase
+    .from('alamat')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (errTerbaru) throw errTerbaru;
+  return terbaru;
 }

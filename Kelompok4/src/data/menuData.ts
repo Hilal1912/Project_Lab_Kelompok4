@@ -2,7 +2,7 @@ export interface MenuItem {
   id: string;
   nama: string;
   harga: number;
-  kategori: 'Produk' | 'Minuman';
+  kategori: 'Nasi Bakar' | 'Minuman' | 'Tambahan';
   tersedia: boolean;
   gambar: string;
   deskripsi: string;
@@ -12,8 +12,8 @@ export const menuData: MenuItem[] = [
   {
     id: '1',
     nama: 'Nasi Bakar Ayam',
-    harga: 15000,
-    kategori: 'Produk',
+    harga: 9000,
+    kategori: 'Nasi Bakar',
     tersedia: true,
     gambar: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400',
     deskripsi: 'Nasi bakar dengan isian ayam berbumbu khas Cirebon',
@@ -21,25 +21,25 @@ export const menuData: MenuItem[] = [
   {
     id: '2',
     nama: 'Nasi Bakar Cumi',
-    harga: 17000,
-    kategori: 'Produk',
+    harga: 9000,
+    kategori: 'Nasi Bakar',
     tersedia: true,
     gambar: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400',
     deskripsi: 'Nasi bakar dengan isian cumi segar berbumbu hitam',
   },
   {
     id: '3',
-    nama: 'Nasi Bakar Teri',
-    harga: 13000,
-    kategori: 'Produk',
+    nama: 'Nasi Bakar Tongkol',
+    harga: 9000,
+    kategori: 'Nasi Bakar',
     tersedia: true,
     gambar: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400',
-    deskripsi: 'Nasi bakar dengan isian teri medan yang gurih',
+    deskripsi: 'Nasi bakar dengan isian ikan tongkol bumbu pedas',
   },
   {
     id: '4',
     nama: 'Es Teh Manis',
-    harga: 5000,
+    harga: 3000,
     kategori: 'Minuman',
     tersedia: true,
     gambar: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400',
@@ -47,12 +47,12 @@ export const menuData: MenuItem[] = [
   },
   {
     id: '5',
-    nama: 'Es Jeruk',
-    harga: 6000,
-    kategori: 'Minuman',
-    tersedia: false,
-    gambar: 'https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400',
-    deskripsi: 'Es jeruk peras segar',
+    nama: 'Gorengan',
+    harga: 1000,
+    kategori: 'Tambahan',
+    tersedia: true,
+    gambar: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400',
+    deskripsi: 'Gorengan crispy pilihan: tahu, tempe, atau bakwan',
   },
 ];
 

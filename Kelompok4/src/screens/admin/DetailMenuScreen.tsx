@@ -104,9 +104,10 @@ export default function DetailMenuScreen() {
             <Text style={styles.menuNama}>{item.nama}</Text>
             <Text style={styles.menuHarga}>{formatRupiah(item.harga)}</Text>
             <View style={styles.badgeWrap}>
-              <View style={styles.badgeGreen}><Text style={styles.badgeGreenText}>{item.kategori}</Text></View>
-              <View style={styles.badgeGreen}><Text style={styles.badgeGreenText}>Tersedia</Text></View>
-              <View style={styles.badgeRed}><Text style={styles.badgeRedText}>Tidak Tersedia</Text></View>
+              <View style={styles.badgeGreen}><Text style={styles.badgeGreenText}>{item.kategori || 'Nasi Bakar'}</Text></View>
+              {item.tersedia
+                ? <View style={styles.badgeGreen}><Text style={styles.badgeGreenText}>Tersedia</Text></View>
+                : <View style={styles.badgeRed}><Text style={styles.badgeRedText}>Tidak Tersedia</Text></View>}
             </View>
           </View>
           <Ionicons name="chevron-forward" size={16} color="#79828A" />
@@ -114,7 +115,7 @@ export default function DetailMenuScreen() {
 
         <View style={{ height: 24 }} />
 
-        {/* Nama Produk */}
+        {/* Nama Menu */}
         <TouchableOpacity
           style={styles.fieldRow}
           onPress={() => router.push({ pathname: '/admin/tambah-menu', params: { id: item.id } })}
@@ -122,7 +123,7 @@ export default function DetailMenuScreen() {
         >
           <Ionicons name="person-outline" size={23} color="#19231F" style={{ marginRight: 18 }} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.fieldLabel}>Nama Produk</Text>
+            <Text style={styles.fieldLabel}>Nama Menu</Text>
             <Text style={styles.fieldValue}>{item.nama}</Text>
           </View>
           <Ionicons name="chevron-forward" size={17} color="#79828A" />
@@ -130,7 +131,7 @@ export default function DetailMenuScreen() {
 
         <View style={{ height: 12 }} />
 
-        {/* Harga Produk */}
+        {/* Harga Menu */}
         <TouchableOpacity
           style={styles.fieldRow}
           onPress={() => router.push({ pathname: '/admin/tambah-menu', params: { id: item.id } })}
@@ -138,7 +139,7 @@ export default function DetailMenuScreen() {
         >
           <Ionicons name="pricetag-outline" size={23} color="#19231F" style={{ marginRight: 18 }} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.fieldLabel}>Harga Produk</Text>
+            <Text style={styles.fieldLabel}>Harga Menu</Text>
             <Text style={styles.fieldValue}>{formatRupiah(item.harga)}</Text>
           </View>
           <Ionicons name="chevron-forward" size={17} color="#79828A" />

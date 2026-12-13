@@ -99,14 +99,11 @@ export interface DbAlamat {
   label: string;
   label_custom: string | null;
   nama_penerima: string;
-  nomor_telepon: string;
+  no_hp: string;
   alamat_lengkap: string;
-  provinsi: string;
-  kota: string;
-  kecamatan: string;
-  kelurahan: string;
-  kode_pos: string;
-  is_default: boolean | null;
+  kecamatan_kota: string;
+  patokan: string | null;
+  is_utama: boolean;
   created_at: string | null;
   updated_at: string | null;
 }
