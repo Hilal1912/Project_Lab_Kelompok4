@@ -1,32 +1,37 @@
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import CourierBottomTabs from '../../components/kurir/CourierBottomTabs';
 import CourierPersistenceNotice from '../../components/kurir/CourierPersistenceNotice';
-import { useCourierData } from '../../state/courier-orders';
-import { supabase } from '../../lib/supabase';
-import { getKendaraanKurir } from '../../lib/courier-service';
-import type { DbKendaraan } from '../../lib/supabase-types';
+import { courierStatusLabel, useCourierProfile } from '../../state/courier-orders';
+import { useAuth } from '../../context/auth-context';
+import { useCourierVehicle } from '../../hooks/useCourierVehicle';
 
 export default function ProfilKurirScreen() {
-  const { profile, isHydrated, persistenceError } = useCourierData();
+  const { profile, isHydrated, persistenceError } = useCourierProfile();
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
-  const [kendaraan, setKendaraan] = useState<DbKendaraan | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+  const { signOut } = useAuth();
+  const { summary } = useCourierVehicle(profile.userId);
   const router = useRouter();
 
-  useEffect(() => {
-    if (!profile.userId) return;
-    getKendaraanKurir(profile.userId)
-      .then(setKendaraan)
-      .catch(() => null);
-  }, [profile.userId]);
-
   const handleLogout = async () => {
-    setShowLogoutConfirmation(false);
-    await supabase.auth.signOut();
-    router.replace('/login-kurir');
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError(false);
+    try {
+      await signOut();
+      setShowLogoutConfirmation(false);
+      if (router.canDismiss()) router.dismissAll();
+      router.replace('/');
+    } catch {
+      setLogoutError(true);
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   return (
@@ -73,7 +78,7 @@ export default function ProfilKurirScreen() {
           <Text className="flex-1 text-[13px] text-[#202a27]">Status kurir</Text>
           <View className="mr-2 rounded-full bg-emerald-100 px-2.5 py-1">
             <Text className="text-[10px] font-medium text-emerald-800">
-              {profile.isAvailable ? 'Aktif' : 'Tidak tersedia'}
+              {courierStatusLabel(profile.isAvailable)}
             </Text>
           </View>
           <Feather name="chevron-right" size={16} color="#89939a" />
@@ -99,16 +104,14 @@ export default function ProfilKurirScreen() {
         {/* Kendaraan */}
         <TouchableOpacity
           accessibilityRole="link"
-          onPress={() => router.push('/kendaraan-saya' as any)}
+          onPress={() => router.push('/informasi-kendaraan')}
           className="mb-3 flex-row items-center rounded-xl border border-stone-200 bg-white/80 p-4"
         >
           <Feather name="truck" size={17} color="#176044" />
           <View className="ml-3 flex-1">
             <Text className="text-[13px] font-medium text-[#202a27]">Informasi Kendaraan</Text>
             <Text className="mt-1 text-[11px] text-slate-500">
-              {kendaraan
-                ? `${kendaraan.merek_model} · ${kendaraan.plat_nomor}`
-                : 'Belum ada kendaraan terdaftar'}
+              {summary}
             </Text>
           </View>
           <Feather name="chevron-right" size={16} color="#89939a" />
@@ -128,7 +131,7 @@ export default function ProfilKurirScreen() {
         {/* Keluar */}
         <TouchableOpacity
           accessibilityRole="button"
-          onPress={() => setShowLogoutConfirmation(true)}
+          onPress={() => { setLogoutError(false); setShowLogoutConfirmation(true); }}
           className="items-center rounded-lg border border-emerald-800 py-3"
         >
           <Text className="text-[13px] font-medium text-emerald-800">Keluar</Text>
@@ -141,18 +144,24 @@ export default function ProfilKurirScreen() {
         visible={showLogoutConfirmation}
         transparent
         animationType="fade"
-        onRequestClose={() => setShowLogoutConfirmation(false)}
+        onRequestClose={() => { if (!loggingOut) setShowLogoutConfirmation(false); }}
       >
         <View className="flex-1 justify-center bg-black/35 px-6">
           <View className="rounded-2xl bg-[#fbf8f0] p-5">
             <Text className="mb-2 text-[17px] font-semibold text-[#202a27]">Keluar dari akun?</Text>
             <Text className="mb-5 text-[13px] leading-5 text-slate-500">
-              Anda akan kembali ke halaman Login Kurir. Masuk kembali untuk melihat dan mengambil pesanan.
+              Setelah keluar, kamu akan kembali ke menu awal.
             </Text>
+            {logoutError && (
+              <Text accessibilityRole="alert" className="mb-3 text-sm text-red-700">
+                Belum berhasil keluar. Periksa koneksi lalu coba lagi.
+              </Text>
+            )}
             <View className="flex-row gap-2">
               <TouchableOpacity
                 accessibilityRole="button"
                 onPress={() => setShowLogoutConfirmation(false)}
+                disabled={loggingOut}
                 className="flex-1 items-center rounded-lg border border-emerald-800 py-3"
               >
                 <Text className="text-[13px] font-medium text-emerald-900">Batal</Text>
@@ -160,9 +169,10 @@ export default function ProfilKurirScreen() {
               <TouchableOpacity
                 accessibilityRole="button"
                 onPress={handleLogout}
+                disabled={loggingOut}
                 className="flex-1 items-center rounded-lg bg-emerald-800 py-3"
               >
-                <Text className="text-[13px] font-semibold text-white">Keluar</Text>
+                <Text className="text-[13px] font-semibold text-white">{loggingOut ? 'Memproses…' : 'Keluar'}</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -1,21 +1,21 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import ScreenWrapper from '@/components/layout/ScreenWrapper';
-import { supabase } from '@/lib/supabase';
+import { courierPhoneVariants, signInByPhone } from '@/lib/courier-login';
 
 const LoginKurir = () => {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ phone?: string; password?: string }>({});
   const [loading, setLoading] = useState(false);
+  const [loginError, setLoginError] = useState('');
   const router = useRouter();
 
   const validatePhone = (value: string) => {
     if (!value.trim()) return 'No. HP wajib diisi';
-    const digits = value.replace(/\D/g, '');
-    return digits.length >= 8 && digits.length <= 15 ? '' : 'Masukkan nomor HP yang valid';
+    return courierPhoneVariants(value).length ? '' : 'Masukkan nomor HP kurir yang valid';
   };
 
   const validatePassword = (value: string) => (
@@ -28,58 +28,40 @@ const LoginKurir = () => {
       password: validatePassword(password),
     };
     setErrors(nextErrors);
-    if (nextErrors.phone || nextErrors.password) return;
+    if (nextErrors.phone || nextErrors.password || loading) return;
 
     setLoading(true);
+    setLoginError('');
     try {
-      // Cari email berdasarkan no_hp via RPC (tabel users tidak bisa dibaca anon setelah migrasi keamanan)
-      const { data: emailResult, error: lookupError } = await supabase.rpc(
-        'get_email_by_kurir_no_hp',
-        { no_hp_input: phone.trim() },
-      );
-
-      if (lookupError || !emailResult) {
-        Alert.alert('Login Gagal', 'Nomor HP tidak terdaftar sebagai kurir.');
-        return;
-      }
-
-      // Login via Supabase Auth menggunakan email yang ditemukan
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: String(emailResult),
-        password,
-      });
-
-      if (authError) {
-        Alert.alert('Login Gagal', 'Password salah.');
-        return;
-      }
-
+      await signInByPhone(phone, password, true);
       router.replace('/pesanan-kurir');
-    } catch {
-      Alert.alert('Error', 'Terjadi kesalahan. Coba lagi.');
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'Gagal masuk sebagai kurir.');
     } finally {
       setLoading(false);
     }
   };
 
   const handlePhoneChange = (value: string) => {
+    setLoginError('');
     setPhone(value);
     setErrors((current) => ({ ...current, phone: validatePhone(value) }));
   };
 
   const handlePasswordChange = (value: string) => {
+    setLoginError('');
     setPassword(value);
     setErrors((current) => ({ ...current, password: validatePassword(value) }));
   };
 
   return (
     <ScreenWrapper>
-      <View className="flex-1 justify-center px-6">
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }} keyboardShouldPersistTaps="handled">
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Kembali ke pilihan akun"
           className="absolute left-6 top-4 h-10 w-10 justify-center"
-          onPress={() => router.replace('/login')}
+          onPress={() => router.canGoBack() ? router.back() : router.replace('/login')}
         >
           <Feather name="arrow-left" size={22} color="#202a27" />
         </TouchableOpacity>
@@ -99,7 +81,10 @@ const LoginKurir = () => {
             <Text className="text-sm font-medium text-gray-700 mb-1">No. HP</Text>
             <TextInput
               className={`bg-white border rounded-xl px-4 py-3 text-gray-800 ${errors.phone ? 'border-red-500' : 'border-gray-200'}`}
-              placeholder="Masukkan nomor HP"
+              placeholder="08 atau +62"
+              accessibilityLabel="Nomor HP kurir"
+              autoComplete="tel"
+              editable={!loading}
               value={phone}
               onChangeText={handlePhoneChange}
               keyboardType="phone-pad"
@@ -112,6 +97,9 @@ const LoginKurir = () => {
             <TextInput
               className={`bg-white border rounded-xl px-4 py-3 text-gray-800 ${errors.password ? 'border-red-500' : 'border-gray-200'}`}
               placeholder="Masukkan password"
+              accessibilityLabel="Password kurir"
+              editable={!loading}
+              onSubmitEditing={handleLogin}
               secureTextEntry
               value={password}
               onChangeText={handlePasswordChange}
@@ -129,8 +117,9 @@ const LoginKurir = () => {
               : <Text className="text-white font-bold text-base">Login</Text>
             }
           </TouchableOpacity>
+          {!!loginError && <Text accessibilityRole="alert" className="mt-3 text-sm text-red-700">{loginError}</Text>}
         </View>
-      </View>
+      </ScrollView>
     </ScreenWrapper>
   );
 };

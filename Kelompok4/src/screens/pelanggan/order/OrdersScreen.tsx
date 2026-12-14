@@ -1,10 +1,10 @@
-/* eslint-disable react-hooks/set-state-in-effect */
 import { Feather } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomerTabBar from '@/components/CustomerTabBar';
+import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { getPesananPelanggan, type PesananPelanggan } from '@/lib/pelanggan-service';
 
@@ -19,6 +19,7 @@ const statusColor: Record<string, { bg: string; text: string }> = {
 
 export default function OrdersScreen() {
   const router = useRouter();
+  const { selectOrder } = useAuth();
   const [pesanan, setPesanan] = useState<PesananPelanggan[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -28,8 +29,10 @@ export default function OrdersScreen() {
       const load = async () => {
         setLoading(true);
         const { data: { user } } = await supabase.auth.getUser();
+        if (!active) return;
         if (!user) {
-          if (active) setLoading(false);
+          setPesanan([]);
+          setLoading(false);
           return;
         }
         const data = await getPesananPelanggan(user.id);
@@ -81,7 +84,10 @@ export default function OrdersScreen() {
                 <TouchableOpacity
                   key={order.id}
                   className="mb-4 rounded-xl border border-neutral-200 bg-white/70 p-4"
-                  onPress={() => router.push({ pathname: '/detail-pesanan', params: { id: order.id } })}>
+                  onPress={() => {
+                    selectOrder(order);
+                    router.push({ pathname: '/detail-pesanan', params: { id: order.id } });
+                  }}>
                   <View className="mb-2 flex-row items-center justify-between">
                     <Text className="font-semibold text-zinc-900">{order.nomor_order}</Text>
                     <Text className="text-xs text-gray-500">{tanggal}</Text>

@@ -1,13 +1,23 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useOrderDetail } from '@/hooks/useOrderDetail';
+import { getDetailPesananAdmin } from '@/lib/admin-service';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import { supabase } from '../../lib/supabase';
 import { COLORS, SPACING } from '../../utils/constants';
 
 const STATUS_LIST = ['Dalam Antrian', 'Sedang Diproses', 'Siap Diambil', 'Dalam Pengiriman', 'Selesai'];
+
+function getNextStatus(order: { status: string; jenis_order: string; is_dibatalkan: boolean | null }) {
+  if (order.is_dibatalkan || order.status === 'Dibatalkan' || order.status === 'Selesai') {
+    return undefined;
+  }
+
+  const currentIndex = STATUS_LIST.indexOf(order.status);
+  return currentIndex >= 0 ? STATUS_LIST[currentIndex + 1] : undefined;
+}
 
 function formatRupiah(angka: number) {
   return 'Rp ' + angka.toLocaleString('id-ID');
@@ -27,39 +37,12 @@ function getBadgeStyle(status: string) {
 export default function DetailPesananScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [pesanan, setPesanan] = useState<any>(null);
-  const [items, setItems] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { order: pesanan, loading, error, refresh } = useOrderDetail(id, getDetailPesananAdmin);
   const [updating, setUpdating] = useState(false);
 
-  const fetchDetail = async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('pesanan')
-        .select('*, pesanan_items(*)')
-        .eq('id', id)
-        .maybeSingle();
-      if (error) { Alert.alert('Error', error.message); return; }
-      if (!data) { Alert.alert('Error', 'Pesanan tidak ditemukan.'); return; }
-      setPesanan(data);
-      setItems((data as any).pesanan_items ?? []);
-    } catch (e: any) {
-      Alert.alert('Error', e.message ?? 'Gagal memuat detail pesanan.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      void fetchDetail();
-    }, [id])
-  );
-
   const handleUpdateStatus = () => {
-    const currentIdx = STATUS_LIST.indexOf(pesanan.status);
-    const nextStatus = STATUS_LIST[currentIdx + 1];
+    if (!pesanan || loading || updating || error) return;
+    const nextStatus = getNextStatus(pesanan);
     if (!nextStatus) return;
 
     Alert.alert('Update Status', `Ubah status ke "${nextStatus}"?`, [
@@ -67,21 +50,51 @@ export default function DetailPesananScreen() {
       {
         text: 'Update', onPress: async () => {
           setUpdating(true);
-          const { error } = await supabase.from('pesanan').update({ status: nextStatus }).eq('id', id);
-          if (error) Alert.alert('Error', error.message);
-          else setPesanan({ ...pesanan, status: nextStatus });
-          setUpdating(false);
+          try {
+            const { data, error } = await supabase
+              .from('pesanan')
+              .update({ status: nextStatus })
+              .eq('id', id)
+              .eq('status', pesanan.status)
+              .eq('is_dibatalkan', false)
+              .select('id')
+              .maybeSingle();
+            if (error) throw error;
+            if (!data) {
+              Alert.alert('Status berubah', 'Muat ulang detail pesanan sebelum mencoba lagi.');
+              await refresh();
+              return;
+            }
+            await refresh();
+          } catch (error) {
+            Alert.alert('Gagal memperbarui status', error instanceof Error ? error.message : 'Silakan coba lagi.');
+          } finally {
+            setUpdating(false);
+          }
         }
       },
     ]);
   };
 
-  if (loading) return <ScreenWrapper><View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><ActivityIndicator size="large" color={COLORS.primary} /></View></ScreenWrapper>;
-  if (!pesanan) return null;
+  if (loading && !pesanan) return <ScreenWrapper><View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><ActivityIndicator size="large" color={COLORS.primary} /></View></ScreenWrapper>;
+  if (!pesanan || error) {
+    return (
+      <ScreenWrapper>
+        <View className="flex-1 items-center justify-center px-6">
+          <Text className="text-center text-gray-600">{error ?? 'Pesanan tidak ditemukan.'}</Text>
+          {id && <TouchableOpacity onPress={refresh} className="mt-4 rounded-lg bg-green-800 px-5 py-3">
+            <Text className="font-semibold text-white">Muat ulang</Text>
+          </TouchableOpacity>}
+          <TouchableOpacity onPress={() => router.back()} className="p-4">
+            <Text className="text-green-800">Kembali</Text>
+          </TouchableOpacity>
+        </View>
+      </ScreenWrapper>
+    );
+  }
 
   const badge = getBadgeStyle(pesanan.status);
-  const currentIdx = STATUS_LIST.indexOf(pesanan.status);
-  const nextStatus = STATUS_LIST[currentIdx + 1];
+  const nextStatus = getNextStatus(pesanan);
 
   return (
     <ScreenWrapper>
@@ -114,8 +127,8 @@ export default function DetailPesananScreen() {
         {/* Items */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Item Pesanan</Text>
-          {items.map((item, i) => (
-            <View key={i} style={styles.itemRow}>
+          {pesanan.pesanan_items.map((item) => (
+            <View key={item.id} style={styles.itemRow}>
               <Text style={styles.itemQty}>{item.qty}x</Text>
               <Text style={styles.itemNama}>{item.nama_menu}</Text>
               <Text style={styles.itemHarga}>{formatRupiah(item.harga)}</Text>
@@ -134,7 +147,7 @@ export default function DetailPesananScreen() {
             style={styles.btnUpdate}
             onPress={handleUpdateStatus}
             activeOpacity={0.85}
-            disabled={updating}
+            disabled={updating || loading}
           >
             {updating
               ? <ActivityIndicator color="white" />

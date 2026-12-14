@@ -1,5 +1,6 @@
+import { useAuth } from '@/context/auth-context';
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { ActivityIndicator, View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
@@ -23,7 +24,9 @@ const statusLabels: Record<ActiveOrderStatus, string> = {
 const PesananSayaScreen = () => {
   const [activeTab, setActiveTab] = useState<ActiveOrderStatus>('antrian');
   const router = useRouter();
-  const { orders, isHydrated, persistenceError } = useCourierData();
+  const { selectOrder } = useAuth();
+  const { orders, profile, isHydrated, persistenceError } = useCourierData();
+  const showAvailability = activeTab === 'antrian' && !!profile.userId && !profile.isAvailable;
   const visibleOrders = orders.filter(
     (order): order is ActiveCourierOrder => order.status === activeTab,
   );
@@ -70,9 +73,26 @@ const PesananSayaScreen = () => {
           ))}
         </View>
 
+        {showAvailability && (
+          <View className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+            <Text className="text-sm font-semibold text-emerald-900">
+              {profile.isAvailable === null ? 'Status kurir belum dimuat' : 'Anda sedang tidak tersedia'}
+            </Text>
+            <Text className="mt-1 text-xs leading-5 text-emerald-900">
+              Pilih Tersedia untuk melihat pesanan baru. Pengantaran yang sudah diambil tetap bisa dilanjutkan.
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              className="mt-2 self-start rounded-lg bg-emerald-800 px-4 py-3"
+              onPress={() => router.push('/status-kurir')}
+            >
+              <Text className="text-xs font-semibold text-white">Ubah Status Kurir</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         {visibleOrders.map((order) => (
           <View key={order.id} className="mb-2.5 gap-1.5 rounded-xl border border-stone-200 bg-white/75 p-3">
-            <Text className="text-[12px] font-semibold leading-4 text-[#202a27]">#{order.id}</Text>
+            <Text className="text-[12px] font-semibold leading-4 text-[#202a27]">#{order.nomor}</Text>
 
             <View className="flex-row items-center justify-between">
               <Text className="text-[9px] font-normal text-slate-500">{order.time} · Delivery</Text>
@@ -89,9 +109,10 @@ const PesananSayaScreen = () => {
             <View className="mt-0.5 flex-row items-center justify-between">
               <TouchableOpacity
                 accessibilityRole="button"
-                onPress={() =>
-                  router.push({ pathname: '/detail-pesanan-kurir', params: { id: order.id } })
-                }
+                onPress={() => {
+                  selectOrder(order);
+                  router.push({ pathname: '/detail-pesanan-kurir', params: { id: order.id } });
+                }}
                 className="items-center justify-center rounded-md bg-emerald-800 px-3 py-2"
               >
                 <Text className="text-[10px] font-semibold text-white">
@@ -102,7 +123,11 @@ const PesananSayaScreen = () => {
           </View>
         ))}
 
-        {visibleOrders.length === 0 && (
+        {!isHydrated ? (
+          <View className="items-center py-8">
+            <ActivityIndicator size="small" color="#176044" />
+          </View>
+        ) : visibleOrders.length === 0 && !showAvailability && (
           <View className="items-center rounded-xl border border-stone-200 bg-white/60 px-4 py-8">
             <Text className="text-center text-[10px] text-slate-500">
               Belum ada pesanan {statusLabels[activeTab].toLowerCase()}.

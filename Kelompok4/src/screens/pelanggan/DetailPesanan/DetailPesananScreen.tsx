@@ -1,10 +1,11 @@
-/* eslint-disable react-hooks/set-state-in-effect */
-import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Modal } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Modal, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { getDetailPesananPelanggan, batalkanPesanan, type PesananPelanggan } from '@/lib/pelanggan-service';
+import { useAuth } from '@/context/auth-context';
+import { useOrderDetail } from '@/hooks/useOrderDetail';
+import { getDetailPesananPelanggan, batalkanPesanan } from '@/lib/pelanggan-service';
 import { supabase } from '@/lib/supabase';
 
 const timelineSteps = [
@@ -24,19 +25,12 @@ const ALASAN_BATAL = ['Salah pesan', 'Ingin ubah pesanan', 'Lainnya'];
 export default function DetailPesananScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [pesanan, setPesanan] = useState<PesananPelanggan | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { selectedOrder } = useAuth();
+  const preview = selectedOrder && 'pesanan_items' in selectedOrder ? selectedOrder : undefined;
+  const { order: pesanan, loading, error: loadError, refresh } = useOrderDetail(id, getDetailPesananPelanggan, preview);
   const [cancelling, setCancelling] = useState(false);
   const [showBatalModal, setShowBatalModal] = useState(false);
   const [alasanDipilih, setAlasanDipilih] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!id) return;
-    getDetailPesananPelanggan(id)
-      .then(setPesanan)
-      .catch(() => null)
-      .finally(() => setLoading(false));
-  }, [id]);
 
   const handleKonfirmasiBatal = async () => {
     if (!pesanan || !alasanDipilih) return;
@@ -44,18 +38,21 @@ export default function DetailPesananScreen() {
     setShowBatalModal(false);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) throw new Error('Sesi tidak ditemukan. Silakan login ulang.');
       await batalkanPesanan(pesanan.id, user.id, alasanDipilih);
       // Arahkan ke screen Pesanan Dibatalkan
-      router.replace({ pathname: '/pesanan-dibatalkan', params: { id: pesanan.id } } as any);
-    } catch (e: any) {
-      Alert.alert('Error', e.message ?? 'Gagal membatalkan pesanan.');
+      router.replace({ pathname: './pesanan-dibatalkan', params: { id: pesanan.id } });
+    } catch (error) {
+      Alert.alert(
+        'Gagal membatalkan pesanan',
+        error instanceof Error ? error.message : 'Silakan coba lagi.',
+      );
     } finally {
       setCancelling(false);
     }
   };
 
-  if (loading) {
+  if (loading && !pesanan) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-[#FAF8F1]">
         <ActivityIndicator size="large" color="#155A3D" />
@@ -72,7 +69,12 @@ export default function DetailPesananScreen() {
           </TouchableOpacity>
         </View>
         <View className="flex-1 items-center justify-center px-6">
-          <Text className="text-center text-gray-500">Pesanan tidak ditemukan.</Text>
+          <Text className="text-center text-gray-500">{loadError ?? 'Pesanan tidak ditemukan.'}</Text>
+          {id && (
+            <TouchableOpacity onPress={refresh} className="mt-4 rounded-lg bg-green-800 px-5 py-3">
+              <Text className="font-semibold text-white">Muat ulang</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </SafeAreaView>
     );
@@ -82,8 +84,8 @@ export default function DetailPesananScreen() {
   const tanggal = pesanan.tanggal
     ? new Date(pesanan.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
     : '-';
-  const bisa_diubah = !pesanan.is_dibatalkan && pesanan.status === 'Dalam Antrian';
-  const bisa_dibatalkan = !pesanan.is_dibatalkan && pesanan.status === 'Dalam Antrian';
+  const bisa_diubah = !loading && !loadError && !pesanan.is_dibatalkan && pesanan.status === 'Dalam Antrian';
+  const bisa_dibatalkan = !loading && !loadError && !pesanan.is_dibatalkan && pesanan.status === 'Dalam Antrian';
 
   return (
     <SafeAreaView className="flex-1 bg-[#FAF8F1]">
@@ -95,7 +97,16 @@ export default function DetailPesananScreen() {
         <View className="w-10" />
       </View>
 
-      <ScrollView className="flex-1 px-6 pt-2" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1 px-6 pt-2"
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor="#155A3D" />}
+      >
+        {!!loadError && (
+          <TouchableOpacity onPress={refresh} className="mb-4 rounded-lg bg-amber-100 p-3">
+            <Text className="text-amber-900">{loadError} Ketuk untuk memuat ulang.</Text>
+          </TouchableOpacity>
+        )}
         {/* Header */}
         <View className="mb-5">
           <View className="flex-row justify-between items-center mb-3">
@@ -109,7 +120,7 @@ export default function DetailPesananScreen() {
               </Text>
             </View>
           </View>
-          {!pesanan.is_dibatalkan && (
+          {!pesanan.is_dibatalkan && pesanan.status === 'Dalam Antrian' && (
             <Text className="text-[#79828A] text-[13px] leading-5">
               Pesananmu sedang menunggu konfirmasi dari Nasi Bakar Ibu Efri.
             </Text>
@@ -154,6 +165,15 @@ export default function DetailPesananScreen() {
             </View>
           </View>
         )}
+
+        {pesanan.jenis_order === 'Delivery' &&
+          pesanan.progres_kurir &&
+          pesanan.progres_kurir !== pesanan.status && (
+            <View className="bg-[#F3F6EE] border border-[#E1E4E1] rounded-xl p-4 mb-5">
+              <Text className="text-[#19231F] text-[15px] font-semibold mb-1">Update dari kurir</Text>
+              <Text className="text-[#155A3D] text-[14px]">{pesanan.progres_kurir}</Text>
+            </View>
+          )}
 
         {/* Pengiriman & Pembayaran */}
         <View className="bg-white/60 border border-[#E1E4E1] rounded-xl p-4 mb-5">

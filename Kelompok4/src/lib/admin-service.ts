@@ -68,11 +68,12 @@ export async function getAllPesanan(jenisOrder?: string): Promise<PesananAdmin[]
   return (data ?? []) as PesananAdmin[];
 }
 
-export async function getDetailPesananAdmin(id: string): Promise<PesananAdmin | null> {
+export async function getDetailPesananAdmin(id: string, signal: AbortSignal): Promise<PesananAdmin | null> {
   const { data, error } = await supabase
     .from('pesanan')
     .select('*, pesanan_items(id, nama_menu, qty, harga, catatan)')
     .eq('id', id)
+    .abortSignal(signal)
     .maybeSingle();
   if (error) throw error;
   return data as PesananAdmin | null;

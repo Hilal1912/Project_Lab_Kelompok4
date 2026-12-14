@@ -44,12 +44,13 @@ export async function getPesananPelanggan(userId: string): Promise<PesananPelang
   }));
 }
 
-export async function getDetailPesananPelanggan(id: string): Promise<PesananPelanggan | null> {
-  const { data, error } = await supabase
+export async function getDetailPesananPelanggan(id: string, signal?: AbortSignal): Promise<PesananPelanggan | null> {
+  const query = supabase
     .from('pesanan')
     .select('*, pesanan_items(*)')
-    .eq('id', id)
-    .maybeSingle();
+    .eq('id', id);
+  if (signal) query.abortSignal(signal);
+  const { data, error } = await query.maybeSingle();
   if (error) throw error;
   if (!data) return null;
   return {

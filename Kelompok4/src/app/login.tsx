@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Image, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { applicationId, nativeBuildVersion } from 'expo-application';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { getEmailRateLimitMessage, resendSignupConfirmation } from '@/lib/customer-auth';
 import { supabase } from '@/lib/supabase';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
-import { useAuth } from '@/context/auth-context';
+import { courierPhoneVariants, signInByPhone } from '@/lib/courier-login';
+import { getCurrentCustomerProfile } from '@/lib/customer-profile';
+import { useGoogleDestination } from '@/hooks/useGoogleDestination';
 
 // Icon Google asli (multicolor)
 function GoogleIcon({ size = 20 }: { size?: number }) {
@@ -31,24 +34,19 @@ export default function LoginScreen() {
   const [confirmationMessage, setConfirmationMessage] = useState('');
   const [isResendingConfirmation, setIsResendingConfirmation] = useState(false);
   const router = useRouter();
-  const { user } = useAuth();
-  const { signInWithGoogle, loading: googleLoading } = useGoogleAuth();
+  const [loginError, setLoginError] = useState('');
+  const { signInWithGoogle, loading: choosingAccount, error: googleError } = useGoogleAuth();
 
-  // Navigasi setelah Google Sign-In berhasil
-  // Hanya jalan bila user ada DAN kita masih di halaman login (tidak sedang loading biasa)
-  React.useEffect(() => {
-    if (!user || isLoading) return;
-    if (user.role === 'admin') router.replace('/admin/dashboard');
-    else if (user.role === 'pelanggan') router.replace('/home');
-  }, [user]);
-
+  // Layar ini juga bisa berada di belakang formulir kurir. Arahkan otomatis
+  // hanya untuk login Google yang dimulai dan berhasil di layar ini.
+  const [googleEmail, setGoogleEmail] = useState<string>();
+  const profileError = useGoogleDestination(googleEmail);
+  // Cegah pemilih akun kedua saat Supabase masih memuat profil untuk navigasi.
+  const googleLoading = choosingAccount || (!!googleEmail && !profileError);
 
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const isPhoneInput = (val: string) => {
-    const digits = val.replace(/\D/g, '');
-    return /^[+\d\s()-]+$/.test(val.trim()) && digits.length >= 8 && digits.length <= 15;
-  };
+  const isPhoneInput = (val: string) => courierPhoneVariants(val).length > 0;
 
   // Kolom ini menerima email ATAU nomor HP (pencarian email by no_hp dilakukan di handleLogin).
   const validateIdentity = (val: string) => {
@@ -70,6 +68,7 @@ export default function LoginScreen() {
   };
 
   const handleEmailChange = (val: string) => {
+    setLoginError('');
     setEmail(val);
     setNeedsEmailConfirmation(false);
     setConfirmationMessage('');
@@ -77,6 +76,7 @@ export default function LoginScreen() {
   };
 
   const handlePasswordChange = (val: string) => {
+    setLoginError('');
     setPassword(val);
     setErrors((e) => ({ ...e, password: validatePassword(val) }));
   };
@@ -108,36 +108,25 @@ export default function LoginScreen() {
   };
 
   const handleLogin = async () => {
+    if (isLoading || googleLoading) return;
+    setGoogleEmail(undefined);
     setErrors({ email: validateIdentity(email), password: validatePassword(password) });
-    if (!isValid() || isLoading) return;
+    if (!isValid()) return;
 
+    setLoginError('');
     setIsLoading(true);
     try {
-      // Cek apakah input adalah no HP (bukan email)
-      const trimmedInput = email.trim();
-      const isPhone = /^[+\d\s()-]+$/.test(trimmedInput) &&
-        trimmedInput.replace(/\D/g, '').length >= 8;
-
-      let loginEmail = trimmedInput.toLowerCase();
-
-      if (isPhone) {
-        // Cari email berdasarkan no HP via RPC security definer
-        // (tabel users tidak bisa dibaca anon sejak migrasi keamanan).
-        const { data: emailByPhone, error: phoneError } = await supabase.rpc(
-          'get_email_by_no_hp',
-          { no_hp_input: trimmedInput },
-        );
-
-        if (phoneError || !emailByPhone) {
-          Alert.alert('Gagal masuk', 'Nomor HP tidak terdaftar.');
-          setIsLoading(false);
-          return;
+      if (isPhoneInput(email)) {
+        try {
+          const role = await signInByPhone(email, password);
+          router.replace(role === 'kurir' ? '/pesanan-kurir' : '/home');
+        } catch (error) {
+          setLoginError(error instanceof Error ? error.message : 'Gagal masuk dengan nomor HP.');
         }
-        loginEmail = String(emailByPhone).toLowerCase();
+        return;
       }
-
-      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: loginEmail,
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
         password,
       });
 
@@ -153,17 +142,12 @@ export default function LoginScreen() {
         return;
       }
 
-      // Ambil profil dari tabel users untuk cek role
-      const { data: userProfile, error: profileError } = await supabase
-        .from('users')
-        .select('role, is_aktif, nama')
-        .eq('id', authData.user.id)
-        .maybeSingle();
-
-      if (profileError || !userProfile) {
-        await supabase.auth.signOut();
-        Alert.alert('Gagal masuk', 'Profil akun tidak ditemukan.');
-        setIsLoading(false);
+      let userProfile;
+      try {
+        userProfile = await getCurrentCustomerProfile();
+      } catch {
+        await supabase.auth.signOut({ scope: 'local' });
+        setLoginError('Profil akun belum bisa dimuat. Silakan coba lagi.');
         return;
       }
 
@@ -197,10 +181,14 @@ export default function LoginScreen() {
       <ScrollView className="flex-1" contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
         <View className="px-6 pt-3 pb-6">
 
-          {/* Back */}
-          <TouchableOpacity className="w-10 h-10 justify-center" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}>
-            <Feather name="arrow-left" size={24} color="black" />
-          </TouchableOpacity>
+          <View className="flex-row items-center justify-between">
+            <TouchableOpacity accessibilityLabel="Kembali" className="w-10 h-10 justify-center" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}>
+              <Feather name="arrow-left" size={24} color="black" />
+            </TouchableOpacity>
+            {applicationId === 'com.nasbakpintar.demo' && nativeBuildVersion ? (
+              <Text className="text-xs font-medium text-zinc-600">Demo · Build {nativeBuildVersion}</Text>
+            ) : null}
+          </View>
 
           <View className="mt-6 flex flex-col items-start">
             {/* Logo */}
@@ -247,8 +235,12 @@ export default function LoginScreen() {
               </View>
               {!!errors.password && <Text style={s.errText}>{errors.password}</Text>}
 
-              <TouchableOpacity className="w-full mt-4">
-                <Text className="text-right text-green-800 text-base font-medium">Lupa Password?</Text>
+              {!!loginError && <Text accessibilityRole="alert" style={s.errText}>{loginError}</Text>}
+              <TouchableOpacity className="w-full mt-4" disabled={isLoading || googleLoading} onPress={() => {
+                setGoogleEmail(undefined);
+                router.push('/login-kurir');
+              }}>
+                <Text className="text-right text-green-800 text-base font-medium">Masuk sebagai kurir</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -272,7 +264,16 @@ export default function LoginScreen() {
               {/* Tombol Google Sign-In */}
               <TouchableOpacity
                 style={s.googleBtn}
-                onPress={signInWithGoogle}
+                onPress={async () => {
+                  if (isLoading || googleLoading) return;
+                  setGoogleEmail(undefined);
+                  setLoginError('');
+                  setErrors({});
+                  setNeedsEmailConfirmation(false);
+                  setConfirmationMessage('');
+                  const signedInEmail = await signInWithGoogle();
+                  if (signedInEmail) setGoogleEmail(signedInEmail);
+                }}
                 disabled={isLoading || googleLoading}
                 accessibilityRole="button"
                 accessibilityLabel="Masuk dengan Google"
@@ -286,6 +287,9 @@ export default function LoginScreen() {
                   </>
                 )}
               </TouchableOpacity>
+              {!!(googleError || profileError) && (
+                <Text accessibilityRole="alert" style={s.errText}>{googleError || profileError}</Text>
+              )}
               {needsEmailConfirmation && (
                 <View className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4">
                   <Text className="text-amber-900 text-sm">
@@ -310,7 +314,7 @@ export default function LoginScreen() {
 
             <View className="w-full mt-6 flex-row justify-center items-center gap-1">
               <Text className="text-gray-500 text-base font-normal">Belum punya akun?</Text>
-              <TouchableOpacity onPress={() => router.push('/register')}>
+              <TouchableOpacity disabled={isLoading || googleLoading} onPress={() => router.push('/register')}>
                 <Text className="text-green-800 text-base font-semibold">Register</Text>
               </TouchableOpacity>
             </View>
