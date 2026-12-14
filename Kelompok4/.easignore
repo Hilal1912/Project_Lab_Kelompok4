@@ -1,0 +1,23 @@
+# Batasi unggahan EAS pada konfigurasi, kode aplikasi dan aset runtime.
+/*
+!/src
+!/src/**
+!/assets
+/assets/*
+!/assets/images
+!/assets/images/**
+!/assets/ai
+!/assets/ai/**
+!/app.json
+!/app.config.js
+!/app.d.ts
+!/package.json
+!/package-lock.json
+!/eas.json
+!/babel.config.js
+!/metro.config.js
+!/tailwind.config.js
+!/global.css
+!/nativewind-env.d.ts
+!/tsconfig.json
+*.code-workspace

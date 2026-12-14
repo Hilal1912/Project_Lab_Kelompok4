@@ -72,16 +72,47 @@ Pelanggan dapat memesan dari HP, dan kurir mengelola pengantaran pesanan.
 
 ### Masuk (login)
 
-1. Buka aplikasi — layar "Masuk ke Akun Anda" tampil.
-2. Isi **Email** dan **Password**, lalu ketuk **Masuk**.
-3. Atau ketuk **Masuk dengan Google** untuk masuk memakai akun Google — browser terbuka, pilih akun Google, lalu aplikasi otomatis masuk dan mengarahkan ke halaman sesuai peran.
-4. Aplikasi otomatis mengarahkan ke halaman yang sesuai:
+1. Buka aplikasi dan ketuk **Mulai** untuk menuju layar **Masuk ke Akun Anda**.
+2. Isi email dan password, lalu ketuk **Masuk**. Pelanggan dan kurir juga bisa memakai nomor HP yang terdaftar. Untuk akun kurir, ketuk **Masuk sebagai kurir**, masukkan nomor HP dan password, lalu ketuk **Login**. Awalan `08`, `628`, dan `+628` diterima.
+3. Pelanggan dan admin dapat mengetuk **Masuk dengan Google**. Di APK Android, pilih akun sekali di pemilih akun Google. Jika dibatalkan, kamu tetap di layar masuk. Untuk versi web, ikuti langkah Google di browser.
+4. Setelah berhasil masuk, aplikasi membuka halaman sesuai peran.
    - Admin → Dashboard admin
    - Pelanggan → Halaman utama
    - Kurir → Daftar pesanan kurir
 
-> **Perhatian:** tombol "Lupa Password?" pada layar login saat ini belum berfungsi (versi 1.0.0).
-> Bila lupa password, hubungi pengelola.
+> Bila lupa password atau nomor kurir belum terdaftar, hubungi pengelola. Jangan bagikan password.
+
+### Mulai bekerja atau istirahat sebagai kurir
+
+1. Ketuk **Profil → Status kurir**, pilih **Tersedia** atau **Tidak tersedia**, lalu ketuk **Simpan Status**.
+2. Saat memilih **Tidak tersedia**, akun tetap aktif. Kamu bisa menyelesaikan pengantaran yang sudah diambil, memperbarui profil dan mengedit kendaraan. Antrean pesanan baru berhenti ditampilkan.
+3. Untuk mulai bekerja lagi, ketuk **Ubah Status Kurir** di tab **Dalam Antrian**. Pilih **Tersedia** dan ketuk **Simpan Status**. Pilihan ini tetap tersimpan setelah keluar dan masuk lagi.
+
+### Profil dan kendaraan kurir
+
+1. Buka **Profil → Informasi Pribadi → Ubah**. Isi nama dan nomor HP, lalu ketuk **Simpan**.
+2. Periksa nama dan nomor baru di layar konfirmasi. Nomor tersebut juga dipakai saat login berikutnya. Jika nomor tidak berubah, gunakan nomor lama seperti biasa.
+3. Dari **Profil** atau **Detail Profil**, buka **Informasi Kendaraan → Tambah kendaraan**. Pilih **Motor**, **Mobil**, atau **Sepeda**. Isi merek dan tipe, warna, serta nomor polisi untuk motor atau mobil.
+4. Setiap jenis punya isian sendiri. Misalnya, isi Motor, lalu pilih Mobil. Saat kembali ke Motor, isian tadi masih ada. Ketuk **Simpan kendaraan** untuk menyimpan jenis yang sedang terbuka. Draf jenis lain bisa dilanjutkan lewat **Tambah kendaraan** selama halaman ini masih terbuka. Simpan sebelum meninggalkan halaman.
+5. Kendaraan pertama otomatis berlabel **Sedang dipakai**. Kamu bisa menambahkan kendaraan lain, termasuk beberapa motor. Ketuk **Gunakan** untuk mengganti kendaraan aktif. Profil akan menampilkan pilihan terbaru.
+6. Ketuk **Ubah** pada kartu kendaraan untuk memperbarui datanya, lalu **Simpan perubahan**. Mengedit kendaraan cadangan tidak mengganti kendaraan yang sedang dipakai.
+
+### Mengantar pesanan
+
+1. Buka **Pesanan Saya → Dalam Antrian**. Ketuk **Lihat Detail & Tindakan** lalu **Ambil → Ya, Ambil**.
+2. Setelah pesanan masuk ke **Dalam Proses**, buka detailnya dan ketuk **Mulai Antar** ketika pesanan siap dibawa.
+3. Saat mengantar, pilih **Perbarui Progres** untuk mencatat perjalanan, kedatangan, atau kendala. Ketuk **Selesaikan** setelah pesanan diserahkan.
+4. Jika kurir lain sudah mengambil pesanan, kembali ke daftar dan pilih pesanan lain. Bila muncul pemberitahuan akses kurir, hubungi pengelola untuk memeriksa akun.
+
+### Keluar dari akun kurir
+
+Di tab **Profil**, ketuk **Keluar** lalu konfirmasi dengan **Keluar**. Aplikasi kembali ke menu **NASBAK CIREBON** dengan tombol **Mulai**. Jika muncul peringatan bahwa proses keluar gagal, periksa koneksi dan coba lagi sebelum menyerahkan HP ke orang lain.
+
+### Membuka rincian pengantaran
+
+1. Buka **Pesanan Saya** dan ketuk **Lihat Detail & Tindakan** di kartu pesanan.
+2. Cocokkan nomor pesanan dan alamat. Informasi dari kartu tampil sambil aplikasi memeriksa status terbaru di server.
+3. Tunggu sampai tombol tindakan aktif. Jika koneksi terputus, sambungkan kembali dan ketuk **Muat ulang**.
 
 ### Mendaftar (pelanggan baru)
 
@@ -199,7 +230,7 @@ Pelanggan dapat memesan dari HP, dan kurir mengelola pengantaran pesanan.
 | Gejala | Penyebab yang paling mungkin | Perbaikan |
 |---|---|---|
 | Login gagal: "Email atau password salah" | Salah ketik; akun dinonaktifkan | Periksa ejaan; bila dinonaktifkan hubungi pengelola |
-| Google Sign-In error / tidak bisa masuk | Koneksi internet terganggu | Coba lagi setelah koneksi stabil |
+| Google belum mengenali APK | Konfigurasi Google Cloud perlu diperiksa | Minta pemilik proyek mencocokkan paket Android dan SHA-1 sertifikat APK. Gunakan email selama pengecekan. |
 | Dashboard/Laporan menampilkan 0 atau kosong | Belum ada transaksi pada hari/periode itu | Bukan error — normal bila memang belum ada pesanan |
 | Label prediksi selalu "Estimasi sementara — MA7" | Expo Go tidak menjalankan TFLite; atau model tidak termuat di APK | Uji di APK development (bukan Expo Go). Cari log `[forecast] model TFLite gagal dimuat:` |
 | "Belum cukup data untuk menu ini" | Transaksi menu < 7 hari tercatat | Tambah data transaksi; ketuk "Hitung ulang" setelah ada penjualan |
