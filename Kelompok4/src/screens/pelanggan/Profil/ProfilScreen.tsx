@@ -147,7 +147,7 @@ export default function ProfilScreen() {
           {/* Pengaturan */}
           <TouchableOpacity
             className="min-h-[39px] border-b border-[#EEF0EC] flex-row items-center gap-[9px] active:opacity-70"
-            onPress={() => {}}
+            onPress={() => router.push('/pengaturan' as any)}
           >
             <Ionicons name="settings-outline" size={17} color="#68736E" />
             <Text className="flex-1 text-[#19231F] text-[11px]">Pengaturan</Text>

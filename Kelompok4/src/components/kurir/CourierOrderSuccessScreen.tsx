@@ -30,7 +30,7 @@ export default function CourierOrderSuccessScreen({
       <View className="h-14 flex-row items-center gap-3 px-5">
         <TouchableOpacity
           accessibilityRole="button"
-          onPress={() => router.replace(isCompleted ? '/riwayat-pengantaran' : '/')}
+          onPress={() => router.replace(isCompleted ? '/riwayat-pengantaran' : '/pesanan-kurir')}
         >
           <Feather name="arrow-left" size={19} color="#202a27" />
         </TouchableOpacity>
@@ -93,7 +93,7 @@ export default function CourierOrderSuccessScreen({
 
         <TouchableOpacity
           accessibilityRole="button"
-          onPress={() => router.replace(isCompleted ? '/riwayat-pengantaran' : '/')}
+          onPress={() => router.replace(isCompleted ? '/riwayat-pengantaran' : '/pesanan-kurir')}
           className="mt-4 items-center rounded-lg bg-emerald-800 py-3"
         >
           <Text className="text-[13px] font-semibold text-white">

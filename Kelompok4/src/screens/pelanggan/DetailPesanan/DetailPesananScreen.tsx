@@ -228,6 +228,14 @@ export default function DetailPesananScreen() {
           </View>
         </View>
 
+        {/* Catatan Pelanggan */}
+        {!!pesanan.catatan && (
+          <View className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+            <Text className="text-[#19231F] text-[14px] font-semibold mb-1">Catatan kamu untuk kurir</Text>
+            <Text className="text-amber-800 text-[13px] leading-5">{pesanan.catatan}</Text>
+          </View>
+        )}
+
         {/* Tombol Ubah Pesanan */}
         {bisa_diubah && (
           <TouchableOpacity

@@ -1,5 +1,5 @@
-import UpdateCourierProgressScreen from '../screens/kurir/UpdateCourierProgressScreen';
+import PerbaruiProgresScreen from '../screens/kurir/PerbaruiProgresScreen';
 
 export default function PerbaruiProgresRoute() {
-  return <UpdateCourierProgressScreen />;
+  return <PerbaruiProgresScreen />;
 }

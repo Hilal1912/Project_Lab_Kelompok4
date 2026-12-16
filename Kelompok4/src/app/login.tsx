@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Image, ScrollView, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import { applicationId, nativeBuildVersion } from 'expo-application';
+// (applicationId / nativeBuildVersion dihapus — tidak dipakai)
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { getEmailRateLimitMessage, resendSignupConfirmation } from '@/lib/customer-auth';
@@ -185,8 +185,8 @@ export default function LoginScreen() {
             <TouchableOpacity accessibilityLabel="Kembali" className="w-10 h-10 justify-center" onPress={() => { if (router.canGoBack()) router.back(); else router.replace('/'); }}>
               <Feather name="arrow-left" size={24} color="black" />
             </TouchableOpacity>
-            {applicationId === 'com.nasbakpintar.demo' && nativeBuildVersion ? (
-              <Text className="text-xs font-medium text-zinc-600">Demo · Build {nativeBuildVersion}</Text>
+            {false /* demo build label dihapus */ ? (
+              <Text className="text-xs font-medium text-zinc-600">Demo</Text>
             ) : null}
           </View>
 

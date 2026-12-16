@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { COLORS, SPACING } from '../../utils/constants';
@@ -30,6 +31,7 @@ function generatePeriode(): Array<{ label: string; mulai: string; selesai: strin
 const periodeOptions = generatePeriode();
 
 export default function LaporanPenjualanScreen() {
+  const router = useRouter();
   const [periodeIndex, setPeriodeIndex] = useState(0);
   const [laporan, setLaporan] = useState<LaporanData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,7 +60,7 @@ export default function LaporanPenjualanScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.header}>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/admin/dashboard' as any)}>
           <Ionicons name="menu-outline" size={22} color="#19231F" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Laporan Penjualan</Text>

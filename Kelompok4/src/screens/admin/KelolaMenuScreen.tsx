@@ -76,7 +76,9 @@ export default function KelolaMenuScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.header}>
-        <TouchableOpacity><Ionicons name="menu-outline" size={22} color={COLORS.textPrimary} /></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/admin/dashboard' as any)}>
+          <Ionicons name="menu-outline" size={22} color={COLORS.textPrimary} />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Kelola Menu</Text>
         <View style={{ width: 22 }} />
       </View>

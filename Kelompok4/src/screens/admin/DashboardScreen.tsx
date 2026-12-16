@@ -41,12 +41,16 @@ export default function DashboardScreen() {
       { text: 'Batal', style: 'cancel' },
       {
         text: 'Logout', style: 'destructive', onPress: async () => {
-          await supabase.auth.signOut();
+          try {
+            await supabase.auth.signOut();
+          } catch {
+            // Lanjutkan redirect walau signOut error
+          }
           router.replace('/login');
-        }
+        },
       },
     ]);
-    router.replace('/login');
+    // TIDAK ada router.replace di sini — harus tunggu user pilih dulu
   };
 
   return (

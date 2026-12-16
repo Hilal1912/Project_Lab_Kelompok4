@@ -1,4 +1,4 @@
-import PesananDibatalkanScreen from '../screens/pelanggan/PesananBerhasil/PesananDibatalkanScreen';
+import PesananDibatalkanScreen from '../screens/pelanggan/DetailPesanan/PesananDibatalkanScreen';
 
 export default function PesananDibatalkanRoute() {
   return <PesananDibatalkanScreen />;

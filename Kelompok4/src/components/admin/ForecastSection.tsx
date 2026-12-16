@@ -48,7 +48,10 @@ export default function ForecastSection() {
     setMemuatMenu(true);
     try {
       const menus = await getAllMenu();
-      const nama = menus.map((m) => m.nama);
+      // Hanya tampilkan menu yang tersedia (tersedia = true)
+      const nama = menus
+        .filter((m) => m.tersedia !== false)
+        .map((m) => m.nama);
       setDaftarMenu(nama);
       if (nama.length > 0) {
         setMenuAktif(nama[0]);
@@ -124,7 +127,7 @@ export default function ForecastSection() {
         <View style={styles.hasil}>
           {hasil.prediksi !== null ? (
             <>
-              {hasil.prediksi === 0 ? (
+              {hasil.prediksi === 0 && hasil.nHari < 7 ? (
                 <Text style={styles.infoText}>
                   Belum ada penjualan {hasil.menu} dalam 7 hari terakhir — prediksi belum bisa
                   dihitung. Coba lagi setelah ada penjualan, atau pilih menu lain.

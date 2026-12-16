@@ -48,13 +48,29 @@ export async function getSeriHarian(namaMenu: string, nDays: number = WINDOW): P
     return buatDeretKosong(tglMulaiStr, tglAkhirStr);
   }
 
-  // Ambil items dari pesanan tersebut untuk menu yang diminta
+  // Ambil items dari pesanan tersebut untuk menu yang diminta.
+  // Pakai ilike dengan wildcard agar tetap ketemu walau ada perbedaan
+  // spasi/kapitalisasi kecil, tapi juga coba exact match dulu agar tidak
+  // salah ambil menu lain yang namanya mirip.
   const pesananIds = pesananList.map((p) => p.id);
-  const { data: items, error: itemsError } = await supabase
+
+  // Coba exact match dulu
+  let { data: items, error: itemsError } = await supabase
     .from('pesanan_items')
     .select('pesanan_id, qty, nama_menu')
     .in('pesanan_id', pesananIds)
     .ilike('nama_menu', namaMenu);
+
+  // Jika tidak ada hasil, coba partial match (menu dengan kata kunci utama)
+  if ((!itemsError && (!items || items.length === 0))) {
+    const result = await supabase
+      .from('pesanan_items')
+      .select('pesanan_id, qty, nama_menu')
+      .in('pesanan_id', pesananIds)
+      .ilike('nama_menu', `%${namaMenu}%`);
+    items = result.data;
+    itemsError = result.error;
+  }
 
   if (itemsError || !items) {
     return buatDeretKosong(tglMulaiStr, tglAkhirStr);
