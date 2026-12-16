@@ -1,13 +1,16 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import CourierBottomTabs from '../../components/kurir/CourierBottomTabs';
-import { updateCourierProfile, useCourierData } from '../../state/courier-orders';
+import { useAuth } from '../../context/auth-context';
+import { courierPhoneVariants } from '../../lib/courier-login';
+import { useCourierProfile } from '../../state/courier-orders';
 
 export default function EditProfilKurirScreen() {
-  const { profile, isHydrated } = useCourierData();
+  const { profile, isHydrated } = useCourierProfile();
+  const { saveCourierProfile } = useAuth();
   const [draft, setDraft] = useState<{ name?: string; phone?: string }>({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -21,12 +24,18 @@ export default function EditProfilKurirScreen() {
       setError('Nama dan nomor telepon wajib diisi.');
       return;
     }
+    const localPhone = courierPhoneVariants(phone).find(value => value.startsWith('08'));
+    if (!localPhone) {
+      setError('Masukkan nomor HP Indonesia yang valid, misalnya 081234567890.');
+      return;
+    }
+    setError('');
     setSaving(true);
     try {
-      await updateCourierProfile({ name: name.trim(), phone: phone.trim() });
+      await saveCourierProfile(name.trim(), localPhone);
       router.replace('/profil-berhasil');
-    } catch (e: any) {
-      Alert.alert('Error', e.message ?? 'Gagal menyimpan profil.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan profil.');
     } finally {
       setSaving(false);
     }
@@ -72,9 +81,11 @@ export default function EditProfilKurirScreen() {
               <TextInput
                 accessibilityLabel={field.label}
                 value={field.value}
+                editable={!saving}
                 onChangeText={field.onChangeText}
                 placeholder={field.placeholder}
                 keyboardType={field.keyboardType}
+                maxLength={field.keyboardType === 'phone-pad' ? 24 : 100}
                 className="rounded-lg border border-stone-200 bg-white px-3 py-3 text-[13px] text-[#202a27]"
               />
             </View>
@@ -97,7 +108,7 @@ export default function EditProfilKurirScreen() {
 
           <TouchableOpacity
             accessibilityRole="button"
-            disabled={!isHydrated || saving}
+            disabled={!isHydrated || !profile.userId || saving}
             onPress={saveProfile}
             className="mb-2 items-center rounded-lg bg-emerald-800 py-3"
           >

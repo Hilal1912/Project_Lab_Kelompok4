@@ -1,14 +1,17 @@
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import CourierBottomTabs from '../../components/kurir/CourierBottomTabs';
 import CourierPersistenceNotice from '../../components/kurir/CourierPersistenceNotice';
-import { updateCourierProfile, useCourierData } from '../../state/courier-orders';
+import { courierStatusLabel, useCourierProfile } from '../../state/courier-orders';
+import { useAuth } from '../../context/auth-context';
 
 export default function StatusKurirScreen() {
-  const { profile, isHydrated, persistenceError } = useCourierData();
+  const { profile, isHydrated, persistenceError } = useCourierProfile();
+  const { saveCourierAvailability } = useAuth();
+  const [error, setError] = useState('');
   const [selected, setSelected] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const router = useRouter();
@@ -16,12 +19,15 @@ export default function StatusKurirScreen() {
   const selectedStatus = selected ?? profile.isAvailable;
 
   async function saveStatus() {
+    if (saving || !profile.userId || selectedStatus === null) return;
+    setError('');
     setSaving(true);
     try {
-      await updateCourierProfile({ isAvailable: selectedStatus });
-      router.replace('/detail-profil-kurir');
-    } catch (e: any) {
-      Alert.alert('Error', e.message ?? 'Gagal menyimpan status.');
+      await saveCourierAvailability(selectedStatus);
+      if (router.canGoBack()) router.back();
+      else router.replace('/detail-profil-kurir');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Gagal menyimpan status.');
     } finally {
       setSaving(false);
     }
@@ -36,7 +42,7 @@ export default function StatusKurirScreen() {
         <Text className="text-[16px] font-semibold text-[#202a27]">Status Kurir</Text>
       </View>
 
-      <View className="flex-1 px-4 pt-2">
+      <ScrollView className="flex-1 px-4 pt-2" contentContainerStyle={{ paddingBottom: 22 }}>
         <CourierPersistenceNotice isHydrated={isHydrated} error={persistenceError} />
 
         <View className="mb-4 flex-row items-center rounded-xl border border-stone-200 bg-white/80 p-4">
@@ -50,7 +56,7 @@ export default function StatusKurirScreen() {
           <View className="items-end">
             <Text className="text-[10px] text-slate-400">Status saat ini</Text>
             <Text className="mt-1 text-[10px] font-medium text-emerald-800">
-              {profile.isAvailable ? 'Aktif' : 'Tidak tersedia'}
+              {courierStatusLabel(profile.isAvailable)}
             </Text>
           </View>
         </View>
@@ -66,6 +72,7 @@ export default function StatusKurirScreen() {
               key={String(available)}
               accessibilityRole="radio"
               accessibilityState={{ checked: isSelected }}
+              disabled={saving}
               onPress={() => setSelected(available)}
               className={`mb-3 flex-row items-start rounded-xl border p-4 ${
                 isSelected ? 'border-emerald-700 bg-emerald-50' : 'border-stone-200 bg-white/80'
@@ -92,14 +99,15 @@ export default function StatusKurirScreen() {
 
         <View className="mb-4 flex-row items-center gap-2">
           <Ionicons name="checkmark-circle-outline" size={16} color="#176044" />
-          <Text className="text-[11px] text-slate-500">
-            Pilihan status akan disimpan setelah Anda menekan Simpan Status.
+          <Text className="flex-1 text-[11px] text-slate-500">
+            Selama istirahat, Anda tetap bisa mengubah profil, menyimpan kendaraan dan menyelesaikan pengantaran.
           </Text>
         </View>
 
+        {!!error && <Text accessibilityRole="alert" className="mb-3 text-sm text-red-700">{error}</Text>}
         <TouchableOpacity
           accessibilityRole="button"
-          disabled={!isHydrated || saving}
+          disabled={!isHydrated || saving || !profile.userId || selectedStatus === null}
           onPress={saveStatus}
           className="mb-2 items-center rounded-lg bg-emerald-800 py-3"
         >
@@ -116,7 +124,7 @@ export default function StatusKurirScreen() {
         >
           <Text className="text-[13px] font-medium text-emerald-800">Kembali ke Detail Profil</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
 
       <CourierBottomTabs activeTab="profile" />
     </ScreenWrapper>

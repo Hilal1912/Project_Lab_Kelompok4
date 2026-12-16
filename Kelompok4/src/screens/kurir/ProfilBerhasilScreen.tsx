@@ -4,10 +4,10 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import CourierBottomTabs from '../../components/kurir/CourierBottomTabs';
 import CourierPersistenceNotice from '../../components/kurir/CourierPersistenceNotice';
-import { useCourierData } from '../../state/courier-orders';
+import { useCourierProfile } from '../../state/courier-orders';
 
 export default function ProfilBerhasilScreen() {
-  const { profile, isHydrated, persistenceError } = useCourierData();
+  const { profile, isHydrated, persistenceError } = useCourierProfile();
   const router = useRouter();
 
   return (

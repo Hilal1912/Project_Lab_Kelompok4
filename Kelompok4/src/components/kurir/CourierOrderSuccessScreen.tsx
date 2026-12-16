@@ -1,10 +1,10 @@
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import ScreenWrapper from '../layout/ScreenWrapper';
 import CourierBottomTabs from './CourierBottomTabs';
 import CourierPersistenceNotice from './CourierPersistenceNotice';
-import { useCourierData } from '../../state/courier-orders';
+import { useCourierOrder } from '../../state/courier-orders';
 
 interface CourierOrderSuccessScreenProps {
   variant: 'picked-up' | 'completed';
@@ -14,14 +14,13 @@ export default function CourierOrderSuccessScreen({
   variant,
 }: CourierOrderSuccessScreenProps) {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { orders, history, isHydrated, persistenceError } = useCourierData();
+  const { order, isHydrated, persistenceError } = useCourierOrder(id);
   const router = useRouter();
-  const order = [...orders, ...history].find((item) => item.id === id);
   const isCompleted = variant === 'completed';
   const title = isCompleted ? 'Pengantaran Berhasil Diselesaikan' : 'Pesanan Berhasil Diambil';
   const description = isCompleted
-    ? 'Terima kasih! Pesanan telah diterima dan tersimpan di riwayat pengantaran.'
-    : 'Pesanan telah masuk ke Dalam Proses. Silakan ambil pesanan di dapur.';
+    ? 'Pesanan telah selesai dan tersimpan di riwayat pengantaran.'
+    : 'Pesanan sudah menjadi tanggung jawab Anda. Periksa rincian tujuan di bawah.';
 
   return (
     <ScreenWrapper
@@ -49,11 +48,15 @@ export default function CourierOrderSuccessScreen({
           <Text className="mt-2 text-center text-[12px] leading-5 text-slate-500">{description}</Text>
         </View>
 
-        {order ? (
+        {!isHydrated && !order ? (
+          <View className="items-center py-6">
+            <ActivityIndicator size="small" color="#176044" />
+          </View>
+        ) : order ? (
           <View className="rounded-xl border border-stone-200 bg-white/80 p-4">
             <View className="mb-3 flex-row items-center justify-between">
               <View>
-                <Text className="text-[14px] font-semibold text-[#202a27]">#{order.id}</Text>
+                <Text className="text-[14px] font-semibold text-[#202a27]">#{order.nomor}</Text>
                 <Text className="mt-1 text-[11px] text-slate-500">
                   {order.dateTime} · Pengantaran
                 </Text>
@@ -66,19 +69,13 @@ export default function CourierOrderSuccessScreen({
             </View>
             {isCompleted ? (
               <>
-                <Text className="mb-1 text-[11px] text-slate-400">Diterima oleh</Text>
+                <Text className="mb-1 text-[11px] text-slate-400">Penerima</Text>
                 <Text className="mb-3 text-[13px] text-[#202a27]">{order.customer}</Text>
                 <Text className="mb-1 text-[11px] text-slate-400">Alamat pengantaran</Text>
                 <Text className="mb-3 text-[13px] text-[#202a27]">{order.address}</Text>
-                <Text className="mb-1 text-[11px] text-slate-400">Pembayaran tunai</Text>
-                <Text className="text-[13px] font-semibold text-[#202a27]">{order.paymentStatus}</Text>
               </>
             ) : (
               <>
-                <Text className="mb-1 text-[11px] text-slate-400">Lokasi pengambilan</Text>
-                <Text className="mb-3 text-[13px] text-[#202a27]">
-                  Dapur Nasi Bakar · Jl. Cangkring No. 5, Cirebon
-                </Text>
                 <Text className="mb-1 text-[11px] text-slate-400">Penerima</Text>
                 <Text className="mb-3 text-[13px] text-[#202a27]">{order.customer}</Text>
                 <Text className="mb-1 text-[11px] text-slate-400">Alamat tujuan</Text>

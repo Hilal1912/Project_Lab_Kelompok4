@@ -76,7 +76,7 @@ export default function CheckoutScreen() {
         ? `${alamat.nama_penerima} (${alamat.no_hp}) · ${alamat.alamat_lengkap}, ${alamat.kecamatan_kota}`
         : null;
 
-      await buatPesanan({
+      const pesanan = await buatPesanan({
         userId: user.id,
         alamatId: alamat?.id ?? null,
         alamatTeks,
@@ -95,7 +95,7 @@ export default function CheckoutScreen() {
 
       // Kosongkan cart
       placeOrder(metodeBayar!);
-      router.replace('/pesanan-berhasil');
+      router.replace({ pathname: '/pesanan-berhasil', params: { id: pesanan.id } });
     } catch (e: any) {
       Alert.alert('Gagal', e.message ?? 'Terjadi kesalahan saat membuat pesanan.');
     } finally {

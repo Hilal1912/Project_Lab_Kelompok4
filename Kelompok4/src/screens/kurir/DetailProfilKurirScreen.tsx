@@ -1,25 +1,16 @@
 import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import CourierBottomTabs from '../../components/kurir/CourierBottomTabs';
 import CourierPersistenceNotice from '../../components/kurir/CourierPersistenceNotice';
-import { useCourierData } from '../../state/courier-orders';
-import { getKendaraanKurir } from '../../lib/courier-service';
-import type { DbKendaraan } from '../../lib/supabase-types';
+import { courierStatusLabel, useCourierProfile } from '../../state/courier-orders';
+import { useCourierVehicle } from '../../hooks/useCourierVehicle';
 
 export default function DetailProfilKurirScreen() {
-  const { profile, isHydrated, persistenceError } = useCourierData();
-  const [kendaraan, setKendaraan] = useState<DbKendaraan | null>(null);
+  const { profile, isHydrated, persistenceError } = useCourierProfile();
+  const { summary } = useCourierVehicle(profile.userId);
   const router = useRouter();
-
-  useEffect(() => {
-    if (!profile.userId) return;
-    getKendaraanKurir(profile.userId)
-      .then(setKendaraan)
-      .catch(() => null);
-  }, [profile.userId]);
 
   return (
     <ScreenWrapper className="flex-1 bg-[#fbf8f0]" style={{ width: '100%', maxWidth: 430, alignSelf: 'center' }}>
@@ -45,7 +36,7 @@ export default function DetailProfilKurirScreen() {
           <View className="items-end">
             <Text className="text-[10px] text-slate-400">Status kurir</Text>
             <Text className="mt-1 text-[11px] font-medium text-emerald-800">
-              {profile.isAvailable ? 'Aktif' : 'Tidak tersedia'}
+              {courierStatusLabel(profile.isAvailable)}
             </Text>
           </View>
         </View>
@@ -72,16 +63,14 @@ export default function DetailProfilKurirScreen() {
 
           <TouchableOpacity
             accessibilityRole="link"
-            onPress={() => router.push('/kendaraan-saya' as any)}
+            onPress={() => router.push('/informasi-kendaraan')}
             className="flex-row items-center border-b border-stone-100 py-3"
           >
             <Feather name="truck" size={17} color="#176044" />
             <View className="ml-3 flex-1">
               <Text className="text-[12px] font-medium text-[#202a27]">Informasi Kendaraan</Text>
               <Text className="mt-1 text-[11px] text-slate-500">
-                {kendaraan
-                  ? `${kendaraan.merek_model} · ${kendaraan.plat_nomor}`
-                  : 'Belum ada kendaraan terdaftar'}
+                {summary}
               </Text>
             </View>
             <Feather name="chevron-right" size={16} color="#89939a" />
@@ -96,7 +85,7 @@ export default function DetailProfilKurirScreen() {
             <View className="ml-3 flex-1">
               <Text className="text-[12px] font-medium text-[#202a27]">Status Kurir</Text>
               <Text className="mt-1 text-[11px] text-slate-500">
-                {profile.isAvailable ? 'Aktif · Bersedia menerima pesanan' : 'Tidak tersedia'}
+                {courierStatusLabel(profile.isAvailable)}
               </Text>
             </View>
             <Feather name="chevron-right" size={16} color="#89939a" />
