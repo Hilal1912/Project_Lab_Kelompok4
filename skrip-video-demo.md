@@ -7,10 +7,6 @@ Durasi target: 5–10 menit (rekomendasi pengajaran; yang dinilai adalah kelengk
 Perangkat rekam: HP Android
 Perekam layar: Perekam layar Android
 
-> Video mengikuti user guide (docs/USER-GUIDE.md) — urutan adegan sama dengan urutan panduan, supaya penonton bisa mengikuti panduan sambil menonton.
-> Rekam dari APK terbaru di perangkat, bukan dari Expo Go: perilaku rilis (termasuk label prediksi) hanya terlihat di APK.
-> Kolom "Aksi di layar" tidak diucapkan. Kolom "Narasi" adalah kalimat yang diucapkan.
-
 ## Checklist sebelum merekam
 
 - [x] APK yang terinstal adalah hasil build TERBARU (catat tanggal build di atas)
@@ -30,7 +26,7 @@ Perekam layar: Perekam layar Android
 | 1.1 | 0:00–0:30 | Tampilkan layar pembuka aplikasi | "Halo, ini NasbakPintar — aplikasi pencatatan dan penjualan nasi bakar untuk warung. Admin mengelola menu, pesanan, dan laporan; pelanggan memesan dari HP; kurir mengantar pesanan. Video ini mendemokan aplikasi versi 1.0.0 di perangkat dan mengikuti urutan user guide." |
 | 1.2 | 0:30–0:45 | Ketuk **Mulai** | "Saya ketuk Mulai untuk menuju layar Masuk ke Akun Anda." |
 | 1.3 | 0:45–1:00 | Isi **Email / No. HP** dan **Password**, ketuk **Masuk** | "Saya isi email dan password, lalu ketuk Masuk. Aplikasi mengarahkan saya ke halaman sesuai peran, yaitu Dashboard admin." |
-| 1.4 | 1:00–1:15 | (Opsional) tunjukkan layar masuk sebelum login: tombol **Masuk dengan Google** dan **Lupa Password?** | "Pengguna juga bisa masuk dengan Google, dan bila lupa password dapat memakai fitur Lupa Password. [isi — satu kalimat tentang alur reset password yang sudah dicoba]" |
+| 1.4 | 1:00–1:15 | "Pengguna juga bisa masuk dengan Google, dan bila lupa password dapat memakai fitur Lupa Password." |
 
 ### Adegan 2 — Dashboard & Menu (1:15–3:00) — Panduan 4.1 dan 4.2
 
