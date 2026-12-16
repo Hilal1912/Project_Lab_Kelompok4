@@ -6,8 +6,7 @@ import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import CourierBottomTabs from '../../components/kurir/CourierBottomTabs';
 import { supabase } from '../../lib/supabase';
-import { getDetailPesanan, updateStatusPesanan } from '../../lib/courier-service';
-import { getDetailPesananSimple } from '../../lib/courier-service';
+import { getDetailPesananSimple, applyDeliveryAction } from '../../lib/courier-service';
 import type { PesananKurir } from '../../lib/courier-service';
 
 const PROGRES_LIST = [
@@ -45,8 +44,22 @@ export default function PerbaruiProgresScreen() {
     if (!pesanan) return;
     setSaving(true);
     try {
-      const statusBaru = progresBaruKey === 'Diserahkan / Selesai' ? 'Selesai' : 'Dalam Pengiriman';
-      await updateStatusPesanan(pesanan.id, kurirId, statusBaru, catatan.trim() || undefined);
+      // Mapping pilihan progres → aksi RPC courier_delivery_action
+      // Nilai progres yang diterima DB: 'Pesanan Diambil' | 'Dalam Perjalanan' |
+      //   'Sampai di Lokasi' | 'Diserahkan / Selesai'
+      // Aksi RPC: 'antar' | 'jalan' | 'tiba' | 'selesai'
+      const aksiMap: Record<string, 'antar' | 'jalan' | 'tiba' | 'selesai'> = {
+        'Dalam Perjalanan':   'jalan',
+        'Sampai di Lokasi':   'tiba',
+        'Diserahkan / Selesai': 'selesai',
+      };
+      const aksi = aksiMap[progresBaruKey];
+      if (!aksi) {
+        Alert.alert('Pilih progres', 'Pilih progres pengantaran terlebih dahulu.');
+        setSaving(false);
+        return;
+      }
+      await applyDeliveryAction(pesanan.id, aksi, catatan.trim() || undefined);
       Alert.alert('Berhasil', 'Progres pengantaran berhasil diperbarui.', [
         { text: 'OK', onPress: () => router.back() },
       ]);
