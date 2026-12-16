@@ -97,8 +97,12 @@ export default function DetailMenuScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Info Menu */}
-        <View style={styles.menuRow}>
+        {/* Info Menu — bisa dipencet untuk buka edit */}
+        <TouchableOpacity
+          style={styles.menuRow}
+          onPress={() => router.push({ pathname: '/admin/tambah-menu', params: { id: item.id } })}
+          activeOpacity={0.8}
+        >
           <Image source={{ uri: item.gambar }} style={styles.menuImage} />
           <View style={styles.menuInfo}>
             <Text style={styles.menuNama}>{item.nama}</Text>
@@ -111,7 +115,7 @@ export default function DetailMenuScreen() {
             </View>
           </View>
           <Ionicons name="chevron-forward" size={16} color="#79828A" />
-        </View>
+        </TouchableOpacity>
 
         <View style={{ height: 24 }} />
 
