@@ -207,3 +207,73 @@ export async function batalkanPesananKurir(
     });
   if (batalError) throw batalError;
 }
+
+// ─── Compatibility wrappers (screen kurir memakai API lama) ──────────────────
+
+// getDetailPesanan versi 1-arg (tanpa kurirId & signal)
+export async function getDetailPesananSimple(pesananId: string): Promise<PesananKurir | null> {
+  const { data, error } = await supabase
+    .from('pesanan')
+    .select('*, pesanan_items(*)')
+    .eq('id', pesananId)
+    .maybeSingle();
+  if (error) throw error;
+  return data as PesananKurir | null;
+}
+
+// updateKendaraanKurir — versi 2-arg (kendaraanId, payload)
+export async function updateKendaraanKurir(
+  kendaraanId: string,
+  payload: Partial<Pick<DbKendaraan, 'jenis' | 'merek_model' | 'warna' | 'plat_nomor'>>,
+): Promise<void> {
+  const { error } = await supabase.from('kendaraan').update(payload).eq('id', kendaraanId);
+  if (error) throw error;
+}
+
+// setKendaraanAktif versi 2-arg (kendaraanId, kurirId) — kurirId diabaikan, pakai RPC
+export async function setKendaraanAktifCompat(kendaraanId: string, _kurirId?: string): Promise<void> {
+  return setKendaraanAktif(kendaraanId);
+}
+
+// tambahKendaraan — versi 3-arg (kurirId, payload, jadikanAktif)
+export async function tambahKendaraan(
+  kurirId: string,
+  payload: Pick<DbKendaraan, 'jenis' | 'merek_model' | 'warna' | 'plat_nomor'>,
+  jadikanAktif: boolean,
+): Promise<void> {
+  if (jadikanAktif) {
+    // Nonaktifkan kendaraan lain dulu
+    await supabase.from('kendaraan').update({ is_aktif: false }).eq('kurir_id', kurirId);
+  }
+  const { error } = await supabase.from('kendaraan').insert({
+    ...payload,
+    kurir_id: kurirId,
+    is_aktif: jadikanAktif,
+  });
+  if (error) throw error;
+}
+
+// updateStatusPesanan versi 4-arg (pesananId, kurirId, statusBaru, catatan?)
+export async function updateStatusPesanan(
+  pesananId: string,
+  kurirId: string,
+  statusBaru: string,
+  catatan?: string,
+): Promise<void> {
+  const { error: pesananError } = await supabase
+    .from('pesanan')
+    .update({ status: statusBaru, progres_kurir: statusBaru })
+    .eq('id', pesananId);
+  if (pesananError) throw pesananError;
+
+  const { error: progresError } = await supabase
+    .from('progres_pengantaran')
+    .insert({
+      pesanan_id: pesananId,
+      kurir_id: kurirId,
+      progres: statusBaru,
+      catatan: catatan ?? null,
+      waktu: new Date().toISOString(),
+    });
+  if (progresError) throw progresError;
+}
