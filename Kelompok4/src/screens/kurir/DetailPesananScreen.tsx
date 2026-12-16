@@ -46,6 +46,15 @@ function OrderInformation({ order }: { order: CourierOrder }) {
       <Text className="mb-3 text-[13px] text-[#202a27]">{order.customer}</Text>
       <Text className="mb-1 text-[11px] text-slate-400">Alamat tujuan</Text>
       <Text className="text-[13px] leading-5 text-[#202a27]">{order.address}</Text>
+      {!!order.note && (
+        <>
+          <View className="my-3 h-[1px] bg-stone-200" />
+          <Text className="mb-1 text-[11px] text-slate-400">Catatan dari Pelanggan</Text>
+          <Text className="text-[13px] leading-5 text-amber-800 bg-amber-50 rounded-lg px-3 py-2">
+            {order.note}
+          </Text>
+        </>
+      )}
     </View>
   );
 }

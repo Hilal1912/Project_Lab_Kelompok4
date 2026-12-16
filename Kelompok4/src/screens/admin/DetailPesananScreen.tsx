@@ -127,7 +127,7 @@ export default function DetailPesananScreen() {
         {/* Items */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Item Pesanan</Text>
-          {pesanan.pesanan_items.map((item) => (
+          {pesanan.pesanan_items.map((item: any) => (
             <View key={item.id} style={styles.itemRow}>
               <Text style={styles.itemQty}>{item.qty}x</Text>
               <Text style={styles.itemNama}>{item.nama_menu}</Text>
@@ -140,6 +140,16 @@ export default function DetailPesananScreen() {
             <Text style={styles.totalValue}>{formatRupiah(pesanan.total)}</Text>
           </View>
         </View>
+
+        {/* Catatan pelanggan */}
+        {!!pesanan.catatan && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Catatan dari Pelanggan</Text>
+            <Text style={{ fontSize: 13, color: '#78716c', backgroundColor: '#fef9c3', borderRadius: 8, padding: 10, lineHeight: 19 }}>
+              {pesanan.catatan}
+            </Text>
+          </View>
+        )}
 
         {/* Tombol Update Status */}
         {nextStatus && (

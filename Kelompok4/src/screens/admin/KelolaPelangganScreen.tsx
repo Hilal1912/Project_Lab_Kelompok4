@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, FlatList, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import ScreenWrapper from '../../components/layout/ScreenWrapper';
 import { supabase } from '../../lib/supabase';
 import { COLORS, SPACING } from '../../utils/constants';
@@ -15,6 +16,7 @@ interface Pelanggan {
 }
 
 export default function KelolaPelangganScreen() {
+  const router = useRouter();
   const [search, setSearch] = useState('');
   const [pelanggan, setPelanggan] = useState<Pelanggan[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,9 @@ export default function KelolaPelangganScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.header}>
-        <TouchableOpacity><Ionicons name="menu-outline" size={22} color="#19231F" /></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/admin/dashboard' as any)}>
+          <Ionicons name="menu-outline" size={22} color="#19231F" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Pelanggan</Text>
         <View style={{ width: 22 }} />
       </View>

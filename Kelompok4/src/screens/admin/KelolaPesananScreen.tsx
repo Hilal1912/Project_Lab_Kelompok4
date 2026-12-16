@@ -55,7 +55,9 @@ export default function KelolaPesananScreen() {
   return (
     <ScreenWrapper>
       <View style={styles.header}>
-        <TouchableOpacity><Ionicons name="menu-outline" size={22} color="#19231F" /></TouchableOpacity>
+        <TouchableOpacity onPress={() => router.push('/admin/dashboard' as any)}>
+          <Ionicons name="menu-outline" size={22} color="#19231F" />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Kelola Pesanan</Text>
         <View style={{ width: 22 }} />
       </View>
