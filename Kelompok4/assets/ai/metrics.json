@@ -1,17 +1,34 @@
 {
   "model": {
-    "MAE": 7.2460365430226865,
-    "RMSE": 11.653117816205931
+    "type": "ridge",
+    "MAE": 1.285346794128418,
+    "RMSE": 1.4674085157907897
   },
-  "baseline_ma7": {
-    "MAE": 2.9871428571428567,
-    "RMSE": 5.015506566883248
+  "baseline_ma4": {
+    "MAE": 0.85,
+    "RMSE": 1.0062305898749053
   },
-  "n_test": 100,
-  "data_source": "data_real_combined.csv",
-  "preprocess": {
-    "mu": 32.03862973760933,
-    "sigma": 12.319393590070815
-  },
-  "window": 14
+  "window": 4,
+  "n_train": 10,
+  "n_test": 10,
+  "train_sundays": [
+    "2026-10-04",
+    "2026-10-11",
+    "2026-10-18",
+    "2026-10-25",
+    "2026-11-01",
+    "2026-11-08"
+  ],
+  "test_sundays": [
+    "2026-11-15",
+    "2026-11-22"
+  ],
+  "menus": [
+    "es_teh_manis",
+    "gorengan",
+    "nasi_bakar_ayam",
+    "nasi_bakar_cumi",
+    "nasi_bakar_tongkol"
+  ],
+  "sha256": "e3d841c421203f5f5f0159da20633d8d96248c3e891dced9e5a68db3b4324c9c"
 }

@@ -131,7 +131,7 @@ export default function DashboardScreen() {
             )}
           </View>
 
-          {/* Prediksi Permintaan Besok (Fitur AI) */}
+          {/* Prediksi untuk hari Minggu */}
           <ForecastSection />
         </ScrollView>
       )}
