@@ -173,8 +173,8 @@ export default function ForecastSection() {
             </>
           ) : (
             <Text style={styles.infoText}>
-              Belum cukup data untuk menu ini (baru {hasil.nHari} hari tercatat). Butuh minimal
-              7 hari untuk estimasi MA7, dan 14 hari untuk model TFLite.
+              Belum cukup data untuk menu ini (baru {hasil.nHari} minggu tercatat). Butuh minimal
+              4 minggu untuk estimasi MA4, dan 10 minggu untuk model TFLite.
             </Text>
           )}
           <ButtonPrimary

@@ -10,7 +10,7 @@
 
 import { Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
-import { getJumlahHariTransaksi, getSeriHarian, keSlug } from './forecast-data';
+import { getJumlahHariTransaksi, getJumlahMingguTransaksi, getSeriHarian, getSeriMingguan, keSlug } from './forecast-data';
 import { ambilWindow, denormalisasi, ma7, normalisasi, WINDOW } from './forecast-preprocess';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -133,8 +133,9 @@ export async function prediksiUntukMenu(namaMenu: string): Promise<PrediksiMenu>
 
   const { mu, sigma, modelMae, baselineMae } = bacaMetrics();
   const slug = keSlug(namaMenu);
-  const nHari = await getJumlahHariTransaksi(WINDOW); // sekarang menghitung minggu
-  const seri = await getSeriHarian(namaMenu, WINDOW * 7); // kompatibel, kembali deret minggu
+  // Hitung langsung dalam satuan minggu
+  const nHari = await getJumlahMingguTransaksi(WINDOW);
+  const seri = await getSeriMingguan(namaMenu, WINDOW);
   const deret = seri.map((s) => s.qty);
   const nilaiMa7 = ma7(deret); // MA4 mingguan
 
