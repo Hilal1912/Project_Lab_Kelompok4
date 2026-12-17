@@ -81,7 +81,7 @@ export default function ForecastSection() {
         <Text style={styles.sectionTitle}>Prediksi Permintaan Besok</Text>
       </View>
       <Text style={styles.subJudul}>
-        Perkiraan jumlah porsi yang terjual besok, per menu — dari data 14 hari terakhir.
+        Perkiraan jumlah porsi yang terjual minggu depan, per menu — dari data mingguan.
       </Text>
 
       {memuatMenu ? (
@@ -127,22 +127,22 @@ export default function ForecastSection() {
         <View style={styles.hasil}>
           {hasil.prediksi !== null ? (
             <>
-              {hasil.prediksi === 0 && hasil.nHari < 7 ? (
+              {hasil.prediksi === 0 && hasil.nHari < 4 ? (
                 <Text style={styles.infoText}>
-                  Belum ada penjualan {hasil.menu} dalam 7 hari terakhir — prediksi belum bisa
+                  Belum ada penjualan {hasil.menu} dalam 4 minggu terakhir — prediksi belum bisa
                   dihitung. Coba lagi setelah ada penjualan, atau pilih menu lain.
                 </Text>
               ) : (
                 <>
                   <Text style={styles.angkaBesar}>{hasil.prediksi} porsi</Text>
-                  <Text style={styles.label}>Prediksi penjualan besok ({hasil.menu})</Text>
+                  <Text style={styles.label}>Prediksi penjualan minggu depan ({hasil.menu})</Text>
                   <View style={styles.statGrid}>
                     <View style={styles.statBox}>
-                      <Text style={styles.statLabel}>Baseline MA7</Text>
+                      <Text style={styles.statLabel}>Baseline MA4</Text>
                       <Text style={styles.statNilai}>
                         {hasil.ma7 !== null ? `${hasil.ma7} porsi` : '—'}
                       </Text>
-                      <Text style={styles.statSub}>7 hari terakhir</Text>
+                      <Text style={styles.statSub}>4 minggu terakhir</Text>
                     </View>
                     <View style={styles.statBox}>
                       <Text style={styles.statLabel}>Selisih model (MAE)</Text>
@@ -165,7 +165,7 @@ export default function ForecastSection() {
                   <View style={styles.saranBox}>
                     <Ionicons name="cube-outline" size={18} color="#155A3D" />
                     <Text style={styles.saran}>
-                      Saran stok besok: siapkan {saranStok(hasil.prediksi)} porsi {hasil.menu}.
+                      Saran stok minggu depan: siapkan {saranStok(hasil.prediksi)} porsi {hasil.menu}.
                     </Text>
                   </View>
                 </>
@@ -173,8 +173,8 @@ export default function ForecastSection() {
             </>
           ) : (
             <Text style={styles.infoText}>
-              Belum cukup data untuk menu ini (baru {hasil.nHari} hari tercatat). Butuh minimal
-              7 hari untuk estimasi MA7, dan 14 hari untuk model TFLite.
+              Belum cukup data untuk menu ini (baru {hasil.nHari} minggu tercatat). Butuh minimal
+              4 minggu untuk estimasi MA4, dan 10 minggu untuk model TFLite.
             </Text>
           )}
           <ButtonPrimary

@@ -1,11 +1,9 @@
-// Preprocessing forecasting NasbakPintar — HARUS sama persis dengan train.py.
-// train.py (k4_forecast): window 14 hari, normalisasi (x - mu) / sigma dengan
-// mu/sigma dari data TRAIN (tersimpan di metrics.json -> "preprocess").
-// Bila satu angka saja berbeda (window, mu, sigma, urutan hari), prediksi
-// model menjadi sampah meski modelnya benar. File ini TIDAK boleh diubah
-// tanpa mengubah train.py juga — keduanya harus selalu berpasangan.
+// Preprocessing forecasting NasbakPintar — unit MINGGUAN.
+// Data warung bersifat mingguan (1 transaksi per minggu), sehingga
+// prediksi dihitung per minggu menggunakan Moving Average 4 minggu (MA4).
+// WINDOW = 10 minggu (jumlah data yang tersedia).
 
-export const WINDOW = 14;
+export const WINDOW = 10; // minggu
 
 export interface ModelCard {
   mu: number;
@@ -15,20 +13,19 @@ export interface ModelCard {
   baselineMae: number | null;
 }
 
-/** Normalisasi satu nilai qty -> skala latih. Sama dengan train.py: (x - mu) / sigma. */
+/** Normalisasi satu nilai qty -> skala latih. */
 export function normalisasi(qty: number, mu: number, sigma: number): number {
   return (qty - mu) / sigma;
 }
 
-/** Kebalikan normalisasi: keluaran model (skala latih) -> qty asli. */
+/** Kebalikan normalisasi: keluaran model -> qty asli. */
 export function denormalisasi(nilai: number, mu: number, sigma: number): number {
   return nilai * sigma + mu;
 }
 
 /**
- * Ambil 14 hari terakhir dari deret qty (urut tanggal menaik).
- * Mengembalikan null bila data kurang dari 14 hari — pemanggil harus
- * memakai fallback MA7 (bila >= 7 hari) atau "belum cukup data".
+ * Ambil WINDOW minggu terakhir dari deret qty.
+ * Mengembalikan null bila data kurang dari WINDOW minggu.
  */
 export function ambilWindow(deret: number[]): number[] | null {
   if (deret.length < WINDOW) return null;
@@ -36,17 +33,24 @@ export function ambilWindow(deret: number[]): number[] | null {
 }
 
 /**
- * Baseline MA7 — SAMA PERSIS dengan train.py: rata-rata 7 hari terakhir.
- * Dipakai dua tempat: (1) pembanding model di metrics.json, (2) fallback
- * di aplikasi bila data 7-13 hari (model belum bisa dipakai).
+ * Moving Average 4 minggu (MA4) — baseline prediksi mingguan.
+ * Rata-rata 4 minggu terakhir yang ada data (qty > 0).
  */
 export function ma7(deret: number[]): number | null {
-  if (deret.length < 7) return null;
-  const tujuh = deret.slice(deret.length - 7);
-  return tujuh.reduce((a, b) => a + b, 0) / tujuh.length;
+  // Ambil 4 minggu terakhir yang punya data
+  const berData = deret.filter((q) => q > 0);
+  if (berData.length < 4) {
+    // Kalau kurang 4 tapi ada minimal 1, pakai rata-rata semua yang ada
+    if (berData.length >= 1) {
+      return berData.reduce((a, b) => a + b, 0) / berData.length;
+    }
+    return null;
+  }
+  const empat = berData.slice(berData.length - 4);
+  return empat.reduce((a, b) => a + b, 0) / empat.length;
 }
 
-/** Saran stok: prediksi dibulatkan ke atas (lebih baik pesan lebih daripada kurang). */
+/** Saran stok: prediksi dibulatkan ke atas. */
 export function saranStok(prediksiQty: number): number {
   return Math.max(0, Math.ceil(prediksiQty));
 }
