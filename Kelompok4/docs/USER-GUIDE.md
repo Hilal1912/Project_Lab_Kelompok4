@@ -28,7 +28,7 @@ Universitas Islam Negeri Siber Syekh Nurjati Cirebon
    - [4.2 Menu](#42-menu)
    - [4.3 Pesanan](#43-pesanan)
    - [4.4 Laporan](#44-laporan)
-   - [4.5 Prediksi Permintaan (Fitur AI)](#45-prediksi-permintaan-fitur-ai)
+   - [4.5 Prediksi Hari Minggu](#45-prediksi-hari-minggu)
 5. [Troubleshooting](#5-troubleshooting)
 6. [FAQ](#6-faq)
 7. [Changelog](#7-changelog)
@@ -39,7 +39,7 @@ Universitas Islam Negeri Siber Syekh Nurjati Cirebon
 
 NasbakPintar adalah aplikasi pencatatan dan manajemen penjualan untuk Warung Nasi Bakar Ibu Efri.
 Aplikasi ini membantu admin warung mengelola menu, memantau pesanan yang masuk, melihat laporan
-penjualan harian, serta mendapatkan prediksi permintaan besok menggunakan model AI on-device.
+penjualan harian, serta mendapatkan prediksi permintaan hari Minggu menggunakan model AI on-device.
 Pelanggan dapat memesan dari HP, dan kurir mengelola pengantaran pesanan.
 
 **Pengguna panduan ini:** admin warung, pelanggan, kurir.
@@ -126,7 +126,7 @@ Di tab **Profil**, ketuk **Keluar** lalu konfirmasi dengan **Keluar**. Aplikasi 
 
 ### 4.1 Dashboard
 
-**Tujuan:** Melihat ringkasan penjualan hari ini dan prediksi permintaan besok.
+**Tujuan:** Melihat ringkasan penjualan hari ini dan prediksi permintaan hari Minggu.
 
 **Prasyarat:** Masuk sebagai admin.
 
@@ -137,7 +137,7 @@ Di tab **Profil**, ketuk **Keluar** lalu konfirmasi dengan **Keluar**. Aplikasi 
    - **Pendapatan Hari Ini** dalam format Rp
    - Tiga kartu: **Dine-in**, **Take Away**, **Delivery**
    - Seksi **Menu Terlaris**
-   - Seksi **Prediksi Permintaan Besok** (Fitur AI — lihat 4.5)
+   - Seksi **Prediksi Hari Minggu** (Fitur AI — lihat 4.5)
 3. Untuk memuat ulang data, tarik layar ke bawah (pull-to-refresh).
 4. Untuk keluar, ketuk ikon keluar (↗) di pojok kanan atas → konfirmasi "Yakin ingin keluar?" → ketuk **Logout**.
 
@@ -195,33 +195,17 @@ Di tab **Profil**, ketuk **Keluar** lalu konfirmasi dengan **Keluar**. Aplikasi 
 
 ---
 
-### 4.5 Prediksi Permintaan (Fitur AI)
+### 4.5 Prediksi Hari Minggu
 
-**Tujuan:** Memperkirakan berapa porsi tiap menu yang akan terjual besok, untuk membantu persiapan stok.
+1. Masuk sebagai admin di APK terbaru atau web. Buka tab **Prediksi** atau lihat bagian **Prediksi Hari Minggu** di Dashboard.
+2. Pilih nama menu. Periksa tanggal di samping **Model TFLite**. Pada hari Minggu, aplikasi memperkirakan permintaan hari itu dengan memakai data hingga hari sebelumnya. Pada hari lain, targetnya hari Minggu berikutnya menurut WIB.
+3. Angka besar menunjukkan perkiraan porsi untuk tanggal tersebut. Empat kolom di bawahnya menunjukkan tanggal penjualan beserta jumlah porsi yang masuk ke model, dari yang terlama sampai terbaru.
+4. Bandingkan dengan **MA4**, rata-rata empat hari Minggu yang sama. Nilai **MAE** menunjukkan rata-rata selisih absolut prediksi dan penjualan pada data uji. Nilai lebih kecil berarti kesalahan rata-ratanya lebih rendah.
+5. Ketuk **Hitung ulang** setelah ada perubahan pesanan. Jika muncul peringatan tentang tanggal terakhir, pertimbangkan jarak waktu itu sebelum menyiapkan stok.
 
-**Prasyarat:** Masuk sebagai admin; data transaksi di Supabase sudah tercatat minimal 7 hari; APK yang dipakai adalah hasil build terbaru (bukan Expo Go).
+Model membutuhkan empat hari Minggu dengan catatan penjualan menu yang dipilih. Bulan dengan lima hari Minggu tetap dihitung sesuai kalender. Aplikasi melewati tanggal tanpa catatan, pesanan batal, dan pesanan yang belum selesai. Bila model gagal dijalankan, aplikasi menampilkan pemberitahuan dan MA4 hanya sebagai informasi pembanding.
 
-**Cara membuka:** Ada dua cara:
-- Dari **Dashboard** — scroll ke bawah seksi Menu Terlaris, seksi Prediksi tampil.
-- Dari tab **Prediksi** di navigasi bawah (ikon analytics, setelah Laporan).
-
-**Langkah penggunaan:**
-
-1. Seksi/layar Prediksi tampil dengan chips nama menu di bagian atas.
-2. Ketuk chip menu yang ingin dilihat prediksinya (mis. **Nasi Bakar Ayam**).
-3. Angka prediksi tampil:
-   - **Angka besar** di tengah = prediksi porsi besok (dibulatkan)
-   - **Baseline MA7** = rata-rata 7 hari terakhir (pembanding)
-   - **Selisih model (MAE)** = rata-rata selisih model pada data uji (±N porsi)
-4. Baca baris **Sumber**:
-   - **"Model TFLite (on-device)"** — prediksi dari model AI di perangkat ✅
-   - **"Estimasi sementara — MA7 ..."** — model belum termuat, angka adalah rata-rata 7 hari ⚠️
-5. Baca kotak hijau **Saran stok besok**: "siapkan N porsi [nama menu]".
-6. Untuk menghitung ulang, ketuk tombol hijau **Hitung ulang**.
-
-**Bila data belum cukup:** Bila transaksi menu baru tercatat < 7 hari, tampil "Belum cukup data untuk menu ini (baru N hari tercatat)...". Tambah data transaksi dulu.
-
-**Bila label selalu MA7 di APK:** Model tidak termuat — normal di Expo Go. Di APK development build harusnya TFLite. Cek log Metro: cari baris `[forecast] model TFLite gagal dimuat:`.
+Lihat [catatan pelatihan dan evaluasi](FORECAST.md) untuk rincian pengujian.
 
 ---
 
@@ -232,8 +216,8 @@ Di tab **Profil**, ketuk **Keluar** lalu konfirmasi dengan **Keluar**. Aplikasi 
 | Login gagal: "Email atau password salah" | Salah ketik; akun dinonaktifkan | Periksa ejaan; bila dinonaktifkan hubungi pengelola |
 | Google belum mengenali APK | Konfigurasi Google Cloud perlu diperiksa | Minta pemilik proyek mencocokkan paket Android dan SHA-1 sertifikat APK. Gunakan email selama pengecekan. |
 | Dashboard/Laporan menampilkan 0 atau kosong | Belum ada transaksi pada hari/periode itu | Bukan error — normal bila memang belum ada pesanan |
-| Label prediksi selalu "Estimasi sementara — MA7" | Expo Go tidak menjalankan TFLite; atau model tidak termuat di APK | Uji di APK development (bukan Expo Go). Cari log `[forecast] model TFLite gagal dimuat:` |
-| "Belum cukup data untuk menu ini" | Transaksi menu < 7 hari tercatat | Tambah data transaksi; ketuk "Hitung ulang" setelah ada penjualan |
+| Model TFLite gagal dijalankan | Versi aplikasi lama, Expo Go, atau berkas model belum termuat | Gunakan APK terbaru atau buka versi web, lalu ketuk **Hitung ulang**. |
+| Data menu belum cukup | Kurang dari empat hari Minggu penjualan tercatat | Periksa menu dan status pesanan. Tunggu hingga tersedia empat catatan. |
 | Aplikasi tidak bisa dibuka (stuck loading) | Dev build tidak terhubung ke Metro | Jalankan `adb reverse tcp:8081 tcp:8081`, lalu reload aplikasi |
 | Tombol "Lupa Password?" tidak merespons | Belum diimplementasi di versi ini | Hubungi pengelola untuk reset password |
 
@@ -254,7 +238,7 @@ Di Supabase (database + autentikasi cloud). Aplikasi tidak menyimpan password di
 Instal APK/AAB versi baru. Versi terbaru selalu memiliki versionName lebih tinggi dari versi sebelumnya.
 
 **Kenapa label prediksi beda antara Expo Go dan APK?**  
-Model TFLite adalah modul native yang tidak bisa jalan di Expo Go. Di Expo Go prediksi menggunakan fallback MA7 (dengan label jujur). Di APK development/preview, model TFLite aktif dan label menampilkan "Model TFLite (on-device)".
+APK menjalankan TFLite langsung di perangkat. Versi web menjalankan model yang sama di browser. Expo Go tidak memuat modul native TFLite untuk proyek ini.
 
 ---
 
