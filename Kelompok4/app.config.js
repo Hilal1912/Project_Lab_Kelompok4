@@ -1,19 +1,20 @@
 const { readFileSync } = require('node:fs');
+const { createHash } = require('node:crypto');
 const { join } = require('node:path');
 
 // Periksa header FlatBuffer sebelum menyerahkan model ke runtime native.
-function hasModelTable() {
+function checkForecastModel() {
   const model = readFileSync(join(__dirname, 'assets/ai/model.tflite'));
-  if (model.length < 12 || model.toString('ascii', 4, 8) !== 'TFL3') return false;
-  const root = model.readUInt32LE(0);
-  if (root < 8 || root + 4 > model.length) return false;
-  const table = root - model.readInt32LE(root);
-  return table >= 8 && table + 4 <= model.length &&
-    table + model.readUInt16LE(table) <= model.length;
+  const metrics = JSON.parse(readFileSync(join(__dirname, 'assets/ai/metrics.json'), 'utf8'));
+  if (model.toString('ascii', 4, 8) !== 'TFL3' || metrics.window !== 4 ||
+      createHash('sha256').update(model).digest('hex') !== metrics.sha256) {
+    throw new Error('Model TFLite dan metrik tidak cocok. Jalankan kembali scripts/train-weekly.py.');
+  }
 }
 
 module.exports = ({ config: base }) => {
-  const config = { ...base, extra: { ...base.extra, forecastModelAvailable: hasModelTable() } };
+  checkForecastModel();
+  const config = { ...base, extra: { ...base.extra } };
   if (process.env.NASBAK_DEMO_APP !== '1') return config;
 
   return {
