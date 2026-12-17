@@ -50,14 +50,17 @@ export async function getPesananAktifKurir(kurirId: string): Promise<PesananKuri
 }
 
 // Antrean awal dan pesanan yang sudah disiapkan admin.
+// Mencakup SEMUA pesanan Delivery yang belum ada kurirnya (berapapun statusnya),
+// supaya pesanan yang statusnya sudah diubah admin tetap terlihat kurir.
 export async function getPesananAntrian(): Promise<PesananKurir[]> {
   const { data, error } = await supabase
     .from('pesanan')
     .select('*, pesanan_items(*)')
     .eq('jenis_order', 'Delivery')
-    .in('status', ['Dalam Antrian', 'Siap Diambil'])
     .is('kurir_id', null)
     .eq('is_dibatalkan', false)
+    .not('status', 'eq', 'Selesai')
+    .not('status', 'eq', 'Dibatalkan')
     .order('created_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as PesananKurir[];

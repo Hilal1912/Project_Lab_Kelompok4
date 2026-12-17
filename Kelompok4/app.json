@@ -4,13 +4,13 @@
     "slug": "Kelompok4",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/logo/logo_nasbak.png",
     "scheme": "kelompok4",
     "userInterfaceStyle": "automatic",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/logo/logo_nasbak.png"
       },
       "package": "com.nasbakpintar.app"
     },

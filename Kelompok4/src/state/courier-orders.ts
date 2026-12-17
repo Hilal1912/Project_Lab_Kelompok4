@@ -18,12 +18,17 @@ export type CourierOrderStatus = 'antrian' | 'proses' | 'perjalanan' | 'selesai'
 
 // Mapping status DB → status internal kurir
 const dbToLocalStatus: Record<string, CourierOrderStatus> = {
-  'Dalam Antrian': 'antrian',
-  'Sedang Diproses': 'proses',
-  'Siap Diambil': 'antrian',
+  'Dalam Antrian':    'antrian',
+  'Sedang Diproses':  'proses',
+  'Siap Diambil':     'antrian',
   'Dalam Pengiriman': 'perjalanan',
-  'Selesai': 'selesai',
+  'Selesai':          'selesai',
 };
+
+// Mapping dengan fallback: status tak dikenal dianggap 'antrian'
+function toLocalStatus(dbStatus: string): CourierOrderStatus {
+  return dbToLocalStatus[dbStatus] ?? 'antrian';
+}
 
 export interface CourierOrderItem {
   name: string;
@@ -62,10 +67,7 @@ export interface CourierProfile {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function mapPesananToOrder(p: PesananKurir): CourierOrder {
-  const status = dbToLocalStatus[p.status];
-  if (!status) {
-    throw new Error(`Status pesanan "${p.status}" belum didukung di aplikasi kurir.`);
-  }
+  const status = toLocalStatus(p.status);
   const waktu = p.waktu ? String(p.waktu).slice(0, 5) : '-';
   const tanggal = p.tanggal
     ? new Date(p.tanggal).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
