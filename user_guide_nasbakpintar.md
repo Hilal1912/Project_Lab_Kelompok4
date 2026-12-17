@@ -46,7 +46,8 @@ Izin yang diminta: akses galeri foto (hanya diminta saat admin memilih foto menu
 - Versi: 1.0.0
 - Perangkat yang diuji: HP Android
 
-Screenshot: `docs/screenshot/01-login.png` (belum diambil)
+Screenshot: <img width="591" height="1280" alt="image" src="https://github.com/user-attachments/assets/7700d2d7-6e64-49e0-9907-b58911d7fab3" />
+
 
 ## 3. Akun & Peran
 
@@ -98,7 +99,11 @@ Setiap panduan mengikuti pola yang sama: tujuan fitur, prasyarat, langkah bernom
 
 **Yang terlihat:** sapaan "Selamat datang, [nama]", dua kartu angka, tiga kartu jenis order, dan daftar menu terlaris.  
 **Bila gagal:** bila belum ada transaksi hari ini, tampil tulisan "Belum ada data hari ini" (ini bukan error). Bila muncul Alert "Error", periksa koneksi internet perangkat.  
-Screenshot: `docs/screenshot/02-dashboard.png` (belum diambil)
+Screenshot: <img width="606" height="1081" alt="image" src="https://github.com/user-attachments/assets/70d801aa-ab78-48b8-9479-35ec0ace0350" />
+ 
+<img width="606" height="1081" alt="image" src="https://github.com/user-attachments/assets/7bd8496e-9b59-4ce6-bafa-a08fde336c93" />
+
+<img width="454" height="1077" alt="image" src="https://github.com/user-attachments/assets/ebc3bc51-4ab5-4291-a861-d3b11d159526" />
 
 ### 4.2 Menu
 
@@ -131,7 +136,8 @@ Screenshot: `docs/screenshot/02-dashboard.png` (belum diambil)
 
 **Yang terlihat:** daftar menu lengkap dengan gambar, nama, harga (format Rp), dan badge status **Tersedia** atau **Habis**.  
 **Bila gagal:** pesan validasi "Nama menu wajib diisi", "Harga wajib diisi", atau "Harga harus berupa angka" — lengkapi formulir dengan benar. Tulisan "Belum ada menu" berarti tabel menu di database masih kosong.  
-Screenshot: `docs/screenshot/03-menu.png` (belum diambil)
+Screenshot: <img width="640" height="1386" alt="image" src="https://github.com/user-attachments/assets/8ce79c28-f123-433f-97b0-24fb4cfb14fc" />
+
 
 ### 4.3 Pesanan
 
@@ -148,7 +154,9 @@ Screenshot: `docs/screenshot/03-menu.png` (belum diambil)
 
 **Yang terlihat:** badge status dan warna indikator berubah secara langsung setelah tombol Update dikonfirmasi.  
 **Bila gagal:** (a) daftar kosong dengan tulisan "Tidak ada pesanan" — belum ada pesanan pada filter itu (coba filter **Semua**); (b) muncul Alert "Error" berisi pesan Supabase — periksa koneksi dan pastikan tabel pesanan bisa dibaca; (c) tombol update berputar lama — tunggu sampai selesai, jangan ketuk dua kali; bila gagal, Alert "Error" menampilkan pesannya.  
-Screenshot: `docs/screenshot/04-pesanan.png`, `docs/screenshot/05-detail-pesanan.png` (belum diambil)
+Screenshot: <img width="609" height="1072" alt="image" src="https://github.com/user-attachments/assets/0c7375a7-3a0e-4426-bda7-8225600e2145" />
+
+<img width="609" height="1075" alt="image" src="https://github.com/user-attachments/assets/6ba9146a-e0e8-4cff-a696-66c57a0d95e8" />
 
 ### 4.4 Laporan
 
@@ -163,7 +171,8 @@ Screenshot: `docs/screenshot/04-pesanan.png`, `docs/screenshot/05-detail-pesanan
 
 **Yang terlihat:** pemilih tanggal periode aktif, dua kartu angka ringkasan, grafik batang jenis order, dan daftar menu terlaris.  
 **Bila gagal:** tulisan "Belum ada data pada periode ini" berarti tidak ada transaksi yang tercatat pada rentang tanggal tersebut (bukan error). Bila muncul Alert "Error", periksa koneksi internet.  
-Screenshot: `docs/screenshot/06-laporan.png` (belum diambil)
+Screenshot: <img width="607" height="1083" alt="image" src="https://github.com/user-attachments/assets/5cdbc2f7-f618-425f-8f63-1cd3702442e7" />
+
 
 ### 4.5 Pelanggan
 
@@ -186,7 +195,8 @@ Pada versi 1.0.0, layar daftar pelanggan (`KelolaPelangganScreen`) sudah tersedi
 
 **Yang terlihat bila data belum cukup:** bila transaksi menu itu baru tercatat kurang dari 7 hari, tampil pesan `"Belum cukup data untuk menu ini (baru N hari tercatat)..."` dan tombol **Hitung ulang**. Bila tidak ada penjualan menu itu dalam 7 hari terakhir, tampil `"Belum ada penjualan [nama menu] dalam 7 hari terakhir — prediksi belum bisa dihitung..."` (bukan angka 0 porsi).  
 **Bila gagal:** (a) tab Prediksi tidak ada — file modul AI belum diterapkan pada build ini; (b) muncul pesan merah `"metrics.json belum ada di assets/ai/"` — file `metrics.json`/`model.tflite` tidak ditemukan di folder `assets/ai/` (periksa path: dari `src/lib/ai/`, yang benar adalah `../../../assets/ai/`); (c) label selalu `"Estimasi sementara — MA7"` di APK — model tidak termuat; periksa log dengan mencari baris `[forecast] model TFLite gagal dimuat:` dan pastikan `metro.config.js` memuat `assetExts: 'tflite'`.  
-Screenshot: `docs/screenshot/07-prediksi.png` (belum diambil)
+Screenshot: <img width="607" height="1083" alt="image" src="https://github.com/user-attachments/assets/5f669099-84e5-48c0-93db-d9ead847d971" />
+
 
 ### 4.7 Memesan (Peran Pelanggan)
 
