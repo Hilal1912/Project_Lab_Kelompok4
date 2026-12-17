@@ -1,16 +1,20 @@
-// Mengambil data deret penjualan harian dari Supabase.
-// Sumber: tabel pesanan + pesanan_items (kolom tanggal, filter is_dibatalkan = false)
-// Sama dengan getLaporanPenjualan di admin-service.ts.
+// Mengambil data deret penjualan dari Supabase.
+// DATA MINGGUAN: warung buka sekali seminggu, jadi unit analisis adalah minggu.
+// Prediksi menggunakan Moving Average 4 minggu (MA4) karena ada 10 minggu data.
 
 import { supabase } from '../supabase';
-import { WINDOW } from './forecast-preprocess';
+
+export interface DataMingguan {
+  minggu: string; // tanggal Senin (awal minggu), format YYYY-MM-DD
+  qty: number;
+}
 
 export interface DataHarian {
   tanggal: string;
   qty: number;
 }
 
-/** Konversi nama menu menjadi slug lowercase untuk data CSV. */
+/** Konversi nama menu menjadi slug lowercase. */
 export function keSlug(namaMenu: string): string {
   return namaMenu
     .toLowerCase()
@@ -18,20 +22,35 @@ export function keSlug(namaMenu: string): string {
     .replace(/[^a-z0-9_]/g, '');
 }
 
+/** Tanggal Senin dari sembarang tanggal. */
+function seninDariTanggal(d: Date): Date {
+  const result = new Date(d);
+  const day = result.getDay(); // 0=Minggu, 1=Senin...
+  const diff = day === 0 ? -6 : 1 - day;
+  result.setDate(result.getDate() + diff);
+  result.setHours(0, 0, 0, 0);
+  return result;
+}
+
+function formatDate(d: Date): string {
+  return d.toISOString().split('T')[0];
+}
+
 /**
- * Ambil deret qty harian untuk satu menu, nDays hari terakhir.
- * Hari tanpa pesanan diisi 0 (diperlukan model — deret tidak boleh berlubang).
+ * Ambil deret qty MINGGUAN untuk satu menu, nMinggu minggu terakhir.
+ * Minggu tanpa pesanan diisi 0.
  */
-export async function getSeriHarian(namaMenu: string, nDays: number = WINDOW): Promise<DataHarian[]> {
-  // Hitung tanggal mulai
-  const tglAkhir = new Date();
-  const tglMulai = new Date();
-  tglMulai.setDate(tglAkhir.getDate() - nDays + 1);
+export async function getSeriMingguan(namaMenu: string, nMinggu: number = 10): Promise<DataMingguan[]> {
+  // Hitung rentang: dari Senin nMinggu minggu lalu sampai Senin minggu ini
+  const sekarang = new Date();
+  const seninSekarang = seninDariTanggal(sekarang);
+  const seninMulai = new Date(seninSekarang);
+  seninMulai.setDate(seninSekarang.getDate() - (nMinggu - 1) * 7);
 
-  const tglMulaiStr = tglMulai.toISOString().split('T')[0];
-  const tglAkhirStr = tglAkhir.toISOString().split('T')[0];
+  const tglMulaiStr = formatDate(seninMulai);
+  const tglAkhirStr = formatDate(sekarang);
 
-  // Query pesanan yang tidak dibatalkan dalam rentang tanggal
+  // Ambil semua pesanan dalam rentang
   const { data: pesananList, error } = await supabase
     .from('pesanan')
     .select('id, tanggal')
@@ -39,30 +58,21 @@ export async function getSeriHarian(namaMenu: string, nDays: number = WINDOW): P
     .lte('tanggal', tglAkhirStr)
     .eq('is_dibatalkan', false);
 
-  if (error) {
-    console.error('[forecast-data] Error mengambil pesanan:', error.message);
-    return buatDeretKosong(tglMulaiStr, tglAkhirStr);
+  if (error || !pesananList || pesananList.length === 0) {
+    return buatDeretKosong(seninMulai, seninSekarang);
   }
 
-  if (!pesananList || pesananList.length === 0) {
-    return buatDeretKosong(tglMulaiStr, tglAkhirStr);
-  }
-
-  // Ambil items dari pesanan tersebut untuk menu yang diminta.
-  // Pakai ilike dengan wildcard agar tetap ketemu walau ada perbedaan
-  // spasi/kapitalisasi kecil, tapi juga coba exact match dulu agar tidak
-  // salah ambil menu lain yang namanya mirip.
   const pesananIds = pesananList.map((p) => p.id);
 
-  // Coba exact match dulu
+  // Exact match dulu
   let { data: items, error: itemsError } = await supabase
     .from('pesanan_items')
     .select('pesanan_id, qty, nama_menu')
     .in('pesanan_id', pesananIds)
     .ilike('nama_menu', namaMenu);
 
-  // Jika tidak ada hasil, coba partial match (menu dengan kata kunci utama)
-  if ((!itemsError && (!items || items.length === 0))) {
+  // Fallback partial match
+  if (!itemsError && (!items || items.length === 0)) {
     const result = await supabase
       .from('pesanan_items')
       .select('pesanan_id, qty, nama_menu')
@@ -73,7 +83,7 @@ export async function getSeriHarian(namaMenu: string, nDays: number = WINDOW): P
   }
 
   if (itemsError || !items) {
-    return buatDeretKosong(tglMulaiStr, tglAkhirStr);
+    return buatDeretKosong(seninMulai, seninSekarang);
   }
 
   // Buat map pesanan_id -> tanggal
@@ -82,68 +92,82 @@ export async function getSeriHarian(namaMenu: string, nDays: number = WINDOW): P
     if (p.tanggal) tglMap[p.id] = p.tanggal;
   }
 
-  // Agregasi qty per tanggal
-  const qtyPerTgl: Record<string, number> = {};
+  // Agregasi qty per minggu (kunci = tanggal Senin)
+  const qtyPerMinggu: Record<string, number> = {};
   for (const item of items) {
-    const tgl = tglMap[item.pesanan_id];
-    if (tgl) {
-      qtyPerTgl[tgl] = (qtyPerTgl[tgl] ?? 0) + item.qty;
-    }
+    const tglStr = tglMap[item.pesanan_id];
+    if (!tglStr) continue;
+    const senin = formatDate(seninDariTanggal(new Date(tglStr)));
+    qtyPerMinggu[senin] = (qtyPerMinggu[senin] ?? 0) + item.qty;
   }
 
-  // Buat deret lengkap (hari tanpa penjualan = 0)
-  return buatDeretDenganData(tglMulaiStr, tglAkhirStr, qtyPerTgl);
+  // Buat deret lengkap semua minggu
+  return buatDeretMinggu(seninMulai, seninSekarang, qtyPerMinggu);
 }
 
 /**
- * Hitung jumlah hari yang ada transaksi (qty > 0) dalam nDays hari terakhir.
- * Ini yang menentukan tangga fallback: <7 hari = kurang data, 7-13 = MA7, >=14 = TFLite.
+ * Hitung jumlah minggu yang ada transaksi (qty > 0) dalam nMinggu minggu terakhir.
  */
-export async function getJumlahHariTransaksi(nDays: number = WINDOW): Promise<number> {
-  const tglAkhir = new Date();
-  const tglMulai = new Date();
-  tglMulai.setDate(tglAkhir.getDate() - nDays + 1);
-
-  const tglMulaiStr = tglMulai.toISOString().split('T')[0];
-  const tglAkhirStr = tglAkhir.toISOString().split('T')[0];
+export async function getJumlahMingguTransaksi(nMinggu: number = 10): Promise<number> {
+  const sekarang = new Date();
+  const seninSekarang = seninDariTanggal(sekarang);
+  const seninMulai = new Date(seninSekarang);
+  seninMulai.setDate(seninSekarang.getDate() - (nMinggu - 1) * 7);
 
   const { data, error } = await supabase
     .from('pesanan')
     .select('tanggal')
-    .gte('tanggal', tglMulaiStr)
-    .lte('tanggal', tglAkhirStr)
+    .gte('tanggal', formatDate(seninMulai))
+    .lte('tanggal', formatDate(sekarang))
     .eq('is_dibatalkan', false);
 
   if (error || !data) return 0;
 
-  const tglUnik = new Set(data.map((p) => p.tanggal).filter(Boolean));
-  return tglUnik.size;
+  // Hitung minggu unik
+  const mingguUnik = new Set(
+    data
+      .filter((p) => p.tanggal)
+      .map((p) => formatDate(seninDariTanggal(new Date(p.tanggal!))))
+  );
+  return mingguUnik.size;
 }
 
-// ===== Helper =====
-
-function buatDeretKosong(tglMulai: string, tglAkhir: string): DataHarian[] {
-  return iterasiHari(tglMulai, tglAkhir).map((tgl) => ({ tanggal: tgl, qty: 0 }));
+// Fungsi lama tetap ada untuk kompatibilitas
+export async function getSeriHarian(namaMenu: string, nDays: number = 14): Promise<DataHarian[]> {
+  const nMinggu = Math.ceil(nDays / 7);
+  const seri = await getSeriMingguan(namaMenu, nMinggu);
+  // Konversi ke format harian untuk kompatibilitas
+  return seri.map((s) => ({ tanggal: s.minggu, qty: s.qty }));
 }
 
-function buatDeretDenganData(
-  tglMulai: string,
-  tglAkhir: string,
-  qtyPerTgl: Record<string, number>,
-): DataHarian[] {
-  return iterasiHari(tglMulai, tglAkhir).map((tgl) => ({
-    tanggal: tgl,
-    qty: qtyPerTgl[tgl] ?? 0,
+export async function getJumlahHariTransaksi(nDays: number = 14): Promise<number> {
+  const nMinggu = Math.ceil(nDays / 7);
+  return getJumlahMingguTransaksi(nMinggu);
+}
+
+// ===== Helpers =====
+
+function buatDeretKosong(seninMulai: Date, seninAkhir: Date): DataMingguan[] {
+  return iterasiMinggu(seninMulai, seninAkhir).map((minggu) => ({ minggu, qty: 0 }));
+}
+
+function buatDeretMinggu(
+  seninMulai: Date,
+  seninAkhir: Date,
+  qtyPerMinggu: Record<string, number>,
+): DataMingguan[] {
+  return iterasiMinggu(seninMulai, seninAkhir).map((minggu) => ({
+    minggu,
+    qty: qtyPerMinggu[minggu] ?? 0,
   }));
 }
 
-function iterasiHari(tglMulai: string, tglAkhir: string): string[] {
+function iterasiMinggu(seninMulai: Date, seninAkhir: Date): string[] {
   const hasil: string[] = [];
-  const d = new Date(tglMulai);
-  const akhir = new Date(tglAkhir);
-  while (d <= akhir) {
-    hasil.push(d.toISOString().split('T')[0]);
-    d.setDate(d.getDate() + 1);
+  const d = new Date(seninMulai);
+  while (d <= seninAkhir) {
+    hasil.push(formatDate(d));
+    d.setDate(d.getDate() + 7);
   }
   return hasil;
 }

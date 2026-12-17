@@ -119,11 +119,12 @@ export async function muatModel(): Promise<TfliteModel | null> {
 }
 
 /**
- * Prediksi permintaan besok untuk satu menu.
- * Tangga fallback (jujur, selalu diberi label di UI):
- *   1. >= 14 hari data + model termuat  -> TFLite
- *   2. >= 7 hari data (atau model gagal) -> MA7
- *   3. < 7 hari data                    -> kurang-data (prediksi null)
+ * Prediksi permintaan minggu depan untuk satu menu.
+ * Data warung bersifat mingguan — unit analisis adalah minggu.
+ * Tangga fallback:
+ *   1. >= 10 minggu data + model termuat  -> TFLite
+ *   2. >= 4 minggu data (atau model gagal) -> MA4 (rata-rata 4 minggu terakhir)
+ *   3. < 4 minggu data                    -> kurang-data (prediksi null)
  */
 export async function prediksiUntukMenu(namaMenu: string): Promise<PrediksiMenu> {
   if (!metricsJson) {
@@ -132,10 +133,10 @@ export async function prediksiUntukMenu(namaMenu: string): Promise<PrediksiMenu>
 
   const { mu, sigma, modelMae, baselineMae } = bacaMetrics();
   const slug = keSlug(namaMenu);
-  const nHari = await getJumlahHariTransaksi(WINDOW);
-  const seri = await getSeriHarian(namaMenu, WINDOW);
+  const nHari = await getJumlahHariTransaksi(WINDOW); // sekarang menghitung minggu
+  const seri = await getSeriHarian(namaMenu, WINDOW * 7); // kompatibel, kembali deret minggu
   const deret = seri.map((s) => s.qty);
-  const nilaiMa7 = ma7(deret);
+  const nilaiMa7 = ma7(deret); // MA4 mingguan
 
   const dasar: Omit<PrediksiMenu, 'prediksi' | 'sumber' | 'catatan'> = {
     menu: namaMenu,
@@ -146,10 +147,12 @@ export async function prediksiUntukMenu(namaMenu: string): Promise<PrediksiMenu>
     baselineMae,
   };
 
-  if (nHari < 7) {
-    return { ...dasar, prediksi: null, sumber: 'kurang-data', catatan: 'Belum cukup data' };
+  // Kurang dari 4 minggu data — belum bisa prediksi
+  if (nHari < 4) {
+    return { ...dasar, prediksi: null, sumber: 'kurang-data', catatan: 'Belum cukup data (butuh minimal 4 minggu)' };
   }
 
+  // Coba TFLite kalau data cukup dan model tersedia
   if (nHari >= WINDOW) {
     const m = await muatModel();
     if (m) {
@@ -163,20 +166,15 @@ export async function prediksiUntukMenu(namaMenu: string): Promise<PrediksiMenu>
         return { ...dasar, prediksi, sumber: 'tflite', catatan: 'Model TFLite (on-device)' };
       }
     }
-    // Model tidak termuat — fallback ke MA7
-    return {
-      ...dasar,
-      prediksi: nilaiMa7 !== null ? Math.max(0, Math.round(nilaiMa7)) : null,
-      sumber: 'ma7',
-      catatan: 'Estimasi sementara — MA7 (model TFLite tidak termuat di perangkat ini)',
-    };
   }
 
-  // 7-13 hari data
+  // Fallback MA4 mingguan
   return {
     ...dasar,
     prediksi: nilaiMa7 !== null ? Math.max(0, Math.round(nilaiMa7)) : null,
     sumber: 'ma7',
-    catatan: 'Estimasi sementara — MA7 (model butuh 14 hari data)',
+    catatan: nHari < WINDOW
+      ? `Estimasi MA4 mingguan (dari ${nHari} minggu data terakhir)`
+      : 'Estimasi MA4 mingguan (model TFLite tidak termuat di perangkat ini)',
   };
 }
